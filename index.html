@@ -86,7 +86,7 @@
   <div class="kicker">RM STUDIO PRESENTS</div>
   <h1>RM <span>GT</span></h1>
   <div class="sub">北宜公路 台9線 ・ 石牌縣界 → 頭城</div>
-  <div class="meta">真實道路 5.4 km 下坡 ・ 海拔 536m → 298m ・ 3 台對手車 ・ 點對點競速</div>
+  <div class="meta">真實道路 5.4 km 下坡 ・ 海拔 536m → 298m ・ 3 台對手車 ・ 點對點競速 ・ 物理 v2（摩擦圓/重量轉移）</div>
   <div id="rotateHint">📱 請把手機橫放，體驗最好</div>
   <div class="panel">
     <div class="group"><label>車色 PAINT</label><div class="swatches" id="swatches"></div></div>
@@ -94,6 +94,7 @@
       <div class="toggles">
         <div class="tg on" id="tgTcs">TCS 循跡</div>
         <div class="tg on" id="tgBrake">自動煞車</div>
+        <div class="tg on" id="tgAbs">ABS 防鎖死</div>
         <div class="tg on" id="tgQuality">畫質：高</div>
       </div>
     </div>
@@ -735,11 +736,12 @@ function buildCar(paint){
 // ---------- game state ----------
 const PAINTS=[0xd90429,0x1450c8,0xf2f2f2,0x15181c,0xf7b500,0x0e8a5f,0x7a2fd0,0xff6a00];
 const AI_COLORS=[0x1450c8,0xf7b500,0x0e8a5f];
-let paintIdx=0, tcs=true, autoBrake=true;
+let paintIdx=0, tcs=true, autoBrake=true, abs=true;
 const playerCar=buildCar(PAINTS[0]); scene.add(playerCar);
 const aiCars=AI_COLORS.map(c=>{const m=buildCar(c); scene.add(m); return m;});
-const P={pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:0,steer:0,idx:0,s:0,lat:0,finished:false};
-const AI=aiCars.map((mesh,i)=>({mesh,s:0,lat:0,speed:0,pace:[0.84,0.88,0.79][i],phase:i*2.1,finished:false}));
+const P={pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:0,steer:0,idx:0,s:0,lat:0,finished:false,
+  vx:0,vy:0,om:0,aLongF:0,aLatF:0,pitchVis:0,rollVis:0,suspY:0,suspV:0,prevGrade:0,diag:null};
+const AI=aiCars.map((mesh,i)=>({mesh,s:0,lat:0,speed:0,pace:[0.86,0.90,0.81][i],phase:i*2.1,finished:false}));
 let state='menu'; // menu | countdown | race | paused | finished
 let raceTime=0, countT=0, camMode=0, shake=0, wrongT=0;
 let bestTime=parseFloat(localStorage.getItem('rmgt_best')||'0')||0;
@@ -755,6 +757,7 @@ function resetRace(){
   const f=placeOnRoad(playerCar,START_S,1.7);
   P.pos.copy(playerCar.position); P.vel.set(0,0,0);
   P.yaw=Math.atan2(f.tan.x,f.tan.z); P.steer=0; P.s=START_S; P.lat=1.7; P.idx=f.idx; P.finished=false;
+  P.vx=0; P.vy=0; P.om=0; P.aLongF=0; P.aLatF=0; P.pitchVis=0; P.rollVis=0; P.suspY=0; P.suspV=0; P.prevGrade=f.grade;
   AI.forEach((a,i)=>{
     a.s=START_S+16+i*15; a.lat=i%2?1.7:-1.7; a.speed=0; a.finished=false;
     placeOnRoad(a.mesh,a.s,a.lat);
@@ -792,10 +795,10 @@ function engineSound(rpm,throttle,speed){
   engGain.gain.setTargetAtTime(state==='race'||state==='countdown'?0.035+throttle*0.05+Math.min(.02,speed*0.0004):0,AC.currentTime,0.08);
 }
 // ---------- physics ----------
-function gearRpm(speedKmh){
+function gearRpm(speedKmh,gas){
   const tops=[0,58,92,128,168,212,262]; // km/h at redline per gear 1..6
   if(speedKmh<-1) return {gear:'R',rpm:2600+Math.min(3000,-speedKmh*90)};
-  if(speedKmh<1) return {gear:'N',rpm:1100+(input.gas?2600:0)};
+  if(speedKmh<1) return {gear:'N',rpm:1100+(gas?2600:0)};
   let g=1; while(g<6&&speedKmh>tops[g]) g++;
   const lo=g===1?0:tops[g-1]*0.62, hi=tops[g];
   const rpm=3200+THREE.MathUtils.clamp((speedKmh-lo)/(hi-lo),0,1)*5000;
@@ -811,53 +814,154 @@ function nearestSample(pos,lastIdx){
   return best;
 }
 const _f=new THREE.Vector3(),_r=new THREE.Vector3();
+
+// ---------- physics v2: bicycle model + friction circle + weight transfer ----------
+// 簡化:單軌(bicycle)模型,前/後軸各一個等效輪胎;縱向力用需求力(引擎/煞車)
+// 經摩擦圓耦合,側向力用 Pacejka-like 滑移曲線;輪速不獨立模擬,鎖死/打滑以
+// 抓地折減近似。座標:x 前、y 右、z 下;om>0 = 右轉(= -dYaw/dt)。
+const CAR={m:1350,g:9.81,L:2.84,a:1.335,b:1.505,h:0.52,track:1.58,Iz:2600,
+  CdA:0.62,ClA:1.4,brakeBiasF:0.65,muAsphalt:1.10,muPaint:0.95,muGrass:0.45};
+function surfaceMu(lat){ // 路面摩擦係數:乾柏油/標線/草地路肩
+  const a=Math.abs(lat);
+  if(a<=0.20) return CAR.muPaint;                    // 中央雙黃線
+  if(a<HALF-0.45) return CAR.muAsphalt;
+  if(a<=HALF) return CAR.muPaint;                    // 邊線
+  if(a>=HALF+0.18) return CAR.muGrass;
+  return CAR.muPaint+(CAR.muGrass-CAR.muPaint)*(a-HALF)/0.18;
+}
+function tireCap(Nt,mu){ // 單胎抓地上限,含載重敏感度(載重越大,單位抓地越低)
+  Nt=Math.max(0,Nt);
+  return mu*Nt*Math.pow(Math.max(Nt,1)/(CAR.m*CAR.g/4),-0.12);
+}
+function axleCap(N,mu,dLat){ // 整軸上限,含左右載重轉移造成的總抓地損失
+  const half=Math.max(0,N/2), d=Math.min(Math.abs(dLat),half*0.95);
+  return tireCap(half+d,mu)+tireCap(half-d,mu);
+}
+function magicLat(alpha,cap,B=9){ // Pacejka-like:升到峰值(~10°)後下降
+  const C=1.9,E=0.9,x=B*alpha;
+  return -cap*Math.sin(C*Math.atan(x-E*(x-Math.atan(x))));
+}
+function physSub(S,inp,dt,env){
+  const clamp=THREE.MathUtils.clamp, m=CAR.m, g=CAR.g;
+  const vx=S.vx, vy=S.vy, om=S.om, speed=Math.abs(vx);
+  const lock=THREE.MathUtils.lerp(0.58,0.10,clamp(speed/42,0,1)); // 速度敏感轉向鎖
+  const delta=inp.steer*lock;
+  // --- 軸載重:靜態分配 + 縱向轉移(煞車壓前軸) + 下壓力 ---
+  const down=0.5*1.225*CAR.ClA*vx*vx;
+  const aTr=THREE.MathUtils.clamp(S.aLongF,-12,8);
+  const Nf=Math.max(400,(m*g*CAR.b-m*aTr*CAR.h)/CAR.L+down*0.40);
+  const Nr=Math.max(400,(m*g*CAR.a+m*aTr*CAR.h)/CAR.L+down*0.60);
+  // --- 側向轉移(過彎外側輪吃重,整軸總抓地略降) ---
+  const dLatF=(m*CAR.b/CAR.L)*S.aLatF*CAR.h/CAR.track;
+  const dLatR=(m*CAR.a/CAR.L)*S.aLatF*CAR.h/CAR.track;
+  const capF=axleCap(Nf,env.mu,dLatF);
+  let capR=axleCap(Nr,env.mu,dLatR);
+  if(inp.gas) capR*=1+0.10*Math.min(1,Math.abs(S.aLatF)/8); // LSD:出彎補油抓地補償
+  // --- 側向力:滑移角 -> 滑移曲線 ---
+  const vxE=Math.sign(vx||1)*Math.max(speed,3.0);
+  const alphaF=(vy+CAR.a*om)/vxE-delta;
+  const alphaR=(vy-CAR.b*om)/vxE;
+  let FyF=magicLat(alphaF,capF,8.5);
+  let FyR=magicLat(alphaR,capR,11); // 後軸較硬:不足轉向梯度,煞車轉向不至於立刻甩尾
+  // --- 縱向需求力:引擎扭力曲線 / 煞車分配 / 手煞車 ---
+  const gr=gearRpm(vx*3.6,inp.gas);
+  let FxF=0,FxR=0,spin=0,lockF=0;
+  if(inp.gas&&vx>-0.5){
+    const gearForce=[0,9800,7400,5750,4550,3600,2900][parseInt(gr.gear)||1];
+    const tq=0.72+0.38*Math.exp(-Math.pow((gr.rpm-5600)/2600,2)); // 扭力峰值 ~5600rpm
+    let dem=gearForce*tq*(env.offroad?0.8:1);
+    if(inp.tcs) dem=Math.min(dem,capR*0.97);          // TCS:切到抓地內,不打滑
+    else if(dem>capR){                                 // 無 TCS:輪胎打滑,推力與後軸側抓一起掉
+      spin=Math.min(1,(dem-capR)/capR);
+      dem=capR*(0.86-0.10*spin); FyR*=1-0.55*spin;
+    }
+    FxR+=dem;
+  }else if(vx>2&&!inp.gas){
+    FxR-=420+(parseInt(gr.gear)<=3?520:260);           // 引擎煞車(後驅)
+  }
+  if(inp.gas&&vx<=-0.5){ FxF+=m*7; FxR+=m*4; }        // 倒車中踩油門=煞停
+  const brakeDem=Math.max(inp.brake?1:0,inp.brakeDemand||0);
+  if(brakeDem>0){
+    if(vx>0.6){
+      const dem=m*13.4*brakeDem;                       // 踏板需求力(超過 μ 上限的部分靠摩擦圓/ABS 處理)
+      // 煞車分配 前65/後35;ABS 含 EBD:轉彎中分配再往前移,保後軸側抓防甩尾
+      const biasF=CAR.brakeBiasF+(inp.abs?0.20*Math.min(1,Math.abs(S.aLatF)/9):0);
+      let demF=dem*biasF, demR=dem*(1-biasF);
+      if(inp.abs){ demF=Math.min(demF,capF*0.96); demR=Math.min(demR,capR*0.96); }
+      else{                                            // 無 ABS:鎖死輪胎縱向 μ 也掉,前輪鎖死 -> 轉向失效(推頭)
+        if(demF>capF){ lockF=1; FyF*=0.32; demF=capF*0.88; }
+        if(demR>capR){ FyR*=0.45; demR=capR*0.90; }
+      }
+      FxF-=demF; FxR-=demR;
+    }else if(inp.brake) FxR-=5200;                     // 倒車
+  }
+  if(inp.hand&&speed>0.5){                             // 手煞車:後輪鎖死甩尾
+    FxR-=Math.sign(vx)*Math.min(capR*0.92,m*6.5);
+    FyR*=0.20;
+    if(inp.gas) FxR*=0.55;
+  }
+  // --- 摩擦圓:每軸縱+側合力不得超過 μ*N,超過等比縮小(煞車中轉彎會推頭+煞更遠) ---
+  const circle=(Fx,Fy,cap,preserveLat)=>{ const t=Math.hypot(Fx,Fy);
+    if(t<=cap||t===0) return [Fx,Fy];
+    if(preserveLat){ // ABS 調壓:優先保側向力,縱向力讓步 -> 煞車距離拉長但不甩尾
+      const fy2=THREE.MathUtils.clamp(Fy,-0.94*cap,0.94*cap);
+      return [Math.sign(Fx)*Math.sqrt(Math.max(0,cap*cap-fy2*fy2)),fy2];
+    }
+    return [Fx*cap/t,Fy*cap/t]; };
+  [FxF,FyF]=circle(FxF,FyF,capF,inp.abs);
+  [FxR,FyR]=circle(FxR,FyR,capR,inp.abs&&!inp.hand);
+  // --- 外力:風阻/滾阻/坡度重力 ---
+  let Fx=FxF+FxR;
+  Fx-=0.5*1.225*CAR.CdA*vx*Math.abs(vx);
+  Fx-=Math.sign(vx)*(130+(env.offroad?850:0))*Math.min(1,speed/2);
+  Fx-=m*g*(env.grade||0);
+  const Fy=FyF+FyR;
+  const ax=Fx/m+om*vy, ay=Fy/m-om*vx;
+  // --- 積分(低速混回運動學,避免滑移角奇異) ---
+  const kinOm=vx/CAR.L*Math.tan(delta);
+  const blend=clamp(speed/4,0,1);
+  let dOm=(CAR.a*FyF-CAR.b*FyR)/CAR.Iz-S.om*(inp.abs?0.85:0.4);
+  if(inp.abs&&speed>6){ // ESC(隨 ABS 開關):偏航率超過抓地極限時介入修正力矩,防煞車轉向甩尾
+    const omGrip=env.mu*g*0.92/speed;
+    const omT=THREE.MathUtils.clamp(kinOm,-omGrip,omGrip);
+    if(Math.abs(S.om)>Math.abs(omT)&&S.om*omT>0) dOm-=3.2*(S.om-omT);
+  }
+  S.om+=dOm*dt*blend+(kinOm-S.om)*Math.min(1,dt*10)*(1-blend);
+  S.vx+=ax*dt;
+  S.vy+=ay*dt*blend+((CAR.b*kinOm)-S.vy)*Math.min(1,dt*8)*(1-blend);
+  if(!inp.gas&&!inp.brake&&Math.abs(S.vx)<0.3&&speed<0.6) S.vx=0;
+  S.vx=clamp(S.vx,-9,64); S.vy=clamp(S.vy,-18,18); S.om=clamp(S.om,-2.2,2.2);
+  S.aLongF+=((Fx/m)-S.aLongF)*Math.min(1,dt*7); // 載重轉移看輪胎縱向力,不含旋轉耦合項
+  S.aLatF+=((Fy/m)-S.aLatF)*Math.min(1,dt*7);
+  S.diag={ax:S.aLongF,ay:Fy/m,Nf,Nr,capF,capR,mu:env.mu,delta,alphaF,alphaR,
+          gear:gr.gear,rpm:gr.rpm,lockF,spin,down};
+  return S.diag;
+}
+function physStep(S,inp,env,dt){ // 240Hz 子步,確保滑移曲線剛性穩定
+  const n=Math.max(1,Math.ceil(dt/(1/240))), h=dt/n;
+  for(let i=0;i<n;i++) physSub(S,inp,h,env);
+  return S.diag;
+}
 function stepPlayer(dt){
   const steerIn=(input.left?-1:0)+(input.right?1:0);
-  P.steer += (steerIn-P.steer)*Math.min(1,dt*(steerIn?7:9));
+  P.steer+=(steerIn-P.steer)*Math.min(1,dt*(steerIn?7:9));
   _f.set(Math.sin(P.yaw),0,Math.cos(P.yaw));
   _r.set(-_f.z,0,_f.x);
-  let vF=P.vel.dot(_f), vR=P.vel.dot(_r);
-  const speedKmh=vF*3.6;
-  // steering: speed-sensitive lock
-  const lock=THREE.MathUtils.lerp(0.58,0.13,THREE.MathUtils.clamp(Math.abs(vF)/55,0,1));
-  const steerAngle=P.steer*lock;
-  const offroad=Math.abs(P.lat)>HALF-0.25;
-  let grip=input.hand?2.0:(offroad?3.2:8.5);
-  if(Math.abs(vF)>0.4){
-    let yawRate=vF/2.84*Math.tan(steerAngle);
-    if(input.hand) yawRate*=1.35;
-    P.yaw-=yawRate*dt; // +steer = right = yaw decreases; vF sign handles reverse
-  }
-  _f.set(Math.sin(P.yaw),0,Math.cos(P.yaw));
-  _r.set(-_f.z,0,_f.x);
-  // engine / brake
-  let a=0;
-  const throttle=input.gas?1:0;
-  if(throttle){
-    let eng=11.5*Math.max(0,1-vF/63)+2.2*Math.max(0,1-vF/28);
-    if(tcs&&Math.abs(P.steer)>0.65&&vF<22) eng*=0.55;      // TCS cuts wheelspin
-    if(offroad) eng*=0.55;
-    a+=eng;
-  }
-  if(input.brake){
-    if(vF>0.6) a-=17;
-    else a-=6.5; // reverse
-  }
-  if(input.hand) a-=Math.sign(vF)*3.2;
-  a-=vF*0.012*Math.abs(vF)*0.06;                            // aero drag
-  a-=Math.sign(vF)*(offroad?2.6:0.35);                      // rolling resistance
+  P.vx=P.vel.dot(_f); P.vy=P.vel.dot(_r); // 同步碰撞修正後的速度
   const f0=sampleAt(P.s);
-  a-=9.8*f0.grade*0.75;                                     // gravity on grade (downhill boosts)
-  if(autoBrake&&vF>8){
-    const ahead=sampleAt(Math.min(TRACK_LEN,P.s+Math.max(26,vF*1.5)));
-    const target=Math.sqrt(11.5/Math.max(0.004,Math.abs(ahead.curv)));
-    if(vF>target+3&&!input.gas) a-=Math.min(7,(vF-target)*0.55);
+  const offroad=Math.abs(P.lat)>HALF;
+  let brakeDemand=0;
+  if(autoBrake&&P.vx>8&&!input.gas){ // 自動煞車輔助:走同一套煞車力/摩擦圓
+    const ahead=sampleAt(Math.min(TRACK_LEN,P.s+Math.max(30,P.vx*1.6)));
+    const target=Math.sqrt(8.6/Math.max(0.004,Math.abs(ahead.curv)));
+    if(P.vx>target+2.5) brakeDemand=THREE.MathUtils.clamp((P.vx-target)/9,0.3,1);
   }
-  vF+=a*dt;
-  if(!input.gas&&!input.brake&&Math.abs(vF)<0.35) vF=0;
-  vF=THREE.MathUtils.clamp(vF,-9,64);
-  vR*=Math.exp(-grip*dt);
-  P.vel.copy(_f).multiplyScalar(vF).addScaledVector(_r,vR);
+  const diag=physStep(P,{steer:P.steer,gas:input.gas,brake:input.brake,hand:input.hand,
+    tcs,abs,brakeDemand},{mu:surfaceMu(P.lat),grade:f0.grade,offroad},dt);
+  P.yaw-=P.om*dt; // om>0 右轉
+  _f.set(Math.sin(P.yaw),0,Math.cos(P.yaw));
+  _r.set(-_f.z,0,_f.x);
+  P.vel.copy(_f).multiplyScalar(P.vx).addScaledVector(_r,P.vy);
   P.pos.addScaledVector(P.vel,dt);
   // route frame / boundary
   P.idx=nearestSample(P.pos,P.idx);
@@ -869,7 +973,7 @@ function stepPlayer(dt){
     const over=Math.abs(P.lat)-LIM, side=Math.sign(P.lat);
     P.pos.addScaledVector(sm.right,-side*over);
     const vOut=P.vel.dot(sm.right)*side;
-    if(vOut>0){ P.vel.addScaledVector(sm.right,-side*vOut*1.25); shake=Math.min(1,vOut*0.12); }
+    if(vOut>0){ P.vel.addScaledVector(sm.right,-side*vOut*1.25); shake=Math.min(1,vOut*0.12); P.om*=0.8; }
     P.vel.multiplyScalar(0.94);
     P.lat=side*LIM;
   }
@@ -880,27 +984,32 @@ function stepPlayer(dt){
     if(d<3.4&&d>0.01){
       const push=P.pos.clone().sub(ai.mesh.position).setY(0).normalize();
       P.pos.addScaledVector(push,(3.4-d)*0.7);
-      P.vel.multiplyScalar(0.82); ai.speed*=0.9; shake=Math.max(shake,0.45);
+      P.vel.multiplyScalar(0.82); P.om*=0.85; ai.speed*=0.9; shake=Math.max(shake,0.45);
     }
   }
-  // place car mesh
+  // 車身動態:煞車點頭/加速抬頭、過彎側傾、坡度變化懸吊起伏(幅度刻意小)
+  const clamp=THREE.MathUtils.clamp;
+  P.pitchVis+=(clamp(-P.aLongF*0.0045,-0.035,0.045)-P.pitchVis)*Math.min(1,dt*6);
+  P.rollVis+=(clamp(-P.aLatF*0.0065,-0.065,0.065)-P.rollVis)*Math.min(1,dt*6);
   const fr=sampleAt(P.s);
+  P.suspV+=(-(fr.grade-P.prevGrade)*Math.abs(P.vx)*2.4-P.suspY*55-P.suspV*9)*dt;
+  P.prevGrade=fr.grade;
+  P.suspY=clamp(P.suspY+P.suspV*dt,-0.06,0.06);
   P.pos.y=fr.pos.y+0.02;
   playerCar.position.copy(P.pos);
-  const pitch=-Math.atan(fr.grade);
-  const roll=THREE.MathUtils.clamp(-vR*0.016-P.steer*Math.min(1,Math.abs(vF)/30)*0.045,-0.09,0.09);
-  playerCar.rotation.set(pitch,P.yaw,roll,'YXZ');
-  const ws=vF/0.35*dt;
+  playerCar.position.y+=P.suspY-Math.min(0.025,diag.down/CAR.m*0.012);
+  playerCar.rotation.set(-Math.atan(fr.grade)+P.pitchVis,P.yaw,P.rollVis,'YXZ');
+  const ws=P.vx/0.35*dt;
   for(const w of playerCar.userData.wheels){
     w.spin.rotation.x+=ws;
-    if(w.front) w.pivot.rotation.y=steerAngle*0.92;
+    if(w.front) w.pivot.rotation.y=diag.delta*0.92;
   }
   // wrong way
   const headingDot=_f.dot(fr.tan);
-  wrongT=(headingDot<-0.35&&vF>3)?wrongT+dt:0;
+  wrongT=(headingDot<-0.35&&P.vx>3)?wrongT+dt:0;
   document.getElementById('wrongWay').classList.toggle('hidden',wrongT<0.7);
   if(P.s>=TRACK_LEN-26&&!P.finished) finishRace();
-  return {vF,throttle};
+  return {vF:P.vx,throttle:input.gas?1:0};
 }
 function stepAI(dt){
   for(const ai of AI){
@@ -912,7 +1021,7 @@ function stepAI(dt){
     const gap=ai.s-P.s;
     if(gap>260) target*=0.93; else if(gap<-160) target*=1.05;
     if(state==='countdown') target=0;
-    const accel=target>ai.speed?6.5*(1-ai.speed/60):-13;
+    const accel=target>ai.speed?5.9*(1-ai.speed/62):-10.5;
     ai.speed=Math.max(0,ai.speed+accel*dt);
     ai.s=Math.min(TRACK_LEN-8,ai.s+ai.speed*dt);
     const latT=Math.sin(ai.s*0.004+ai.phase)*1.55;
@@ -961,7 +1070,7 @@ function drawMap(){
 function updateHUD(vF){
   const kmh=Math.abs(vF*3.6);
   el('speed').innerHTML=Math.round(kmh)+'<small> km/h</small>';
-  const gr=gearRpm(vF*3.6);
+  const gr=gearRpm(vF*3.6,input.gas);
   el('gear').textContent=gr.gear;
   el('rpm').style.width=THREE.MathUtils.clamp((gr.rpm-1000)/7200*100,0,100)+'%';
   el('pos').innerHTML=position()+'<small>/4</small>';
@@ -998,6 +1107,7 @@ function resetToRoad(){
   const f=placeOnRoad(playerCar,Math.max(START_S,P.s),0);
   P.pos.copy(playerCar.position); P.vel.set(0,0,0);
   P.yaw=Math.atan2(f.tan.x,f.tan.z); P.lat=0; P.idx=f.idx;
+  P.vx=0; P.vy=0; P.om=0; P.aLongF=0; P.aLatF=0; P.prevGrade=f.grade;
 }
 function cycleCam(){ camMode=(camMode+1)%3; }
 el('btnCam').addEventListener('pointerdown',e=>{e.preventDefault();cycleCam();});
@@ -1020,6 +1130,7 @@ PAINTS.forEach((c,i)=>{
 function wireToggle(id,fn){ const t=el(id); t.onclick=()=>{t.classList.toggle('on'); fn(t.classList.contains('on'));}; }
 wireToggle('tgTcs',v=>tcs=v);
 wireToggle('tgBrake',v=>autoBrake=v);
+wireToggle('tgAbs',v=>abs=v);
 el('tgQuality').onclick=()=>{
   qualityHigh=!qualityHigh;
   el('tgQuality').textContent='畫質：'+(qualityHigh?'高':'中');
@@ -1123,9 +1234,38 @@ function autodriveInput(){
   const want=Math.atan2(look.pos.x-P.pos.x,look.pos.z-P.pos.z);
   let diff=want-P.yaw; diff=Math.atan2(Math.sin(diff),Math.cos(diff));
   input.left=diff>0.045; input.right=diff<-0.045;
-  const ahead=sampleAt(Math.min(TRACK_LEN,P.s+40));
-  const target=Math.sqrt(11/Math.max(0.004,Math.abs(ahead.curv)));
-  input.gas=P.vel.length()<target+4; input.brake=P.vel.length()>target+7;
+  const ahead=sampleAt(Math.min(TRACK_LEN,P.s+36+P.vel.length()*1.5));
+  const target=Math.sqrt(8.4/Math.max(0.004,Math.abs(ahead.curv)));
+  input.gas=P.vel.length()<target+1.5; input.brake=P.vel.length()>target+3.5;
+}
+if(params.has('phys')){
+  // headless 物理驗證:100->0 煞車距離(直線/轉彎中/草地)+ 0-100 加速
+  const brakeTest=(mu,steer,useAbs)=>{
+    const S={vx:100/3.6,vy:0,om:0,aLongF:0,aLatF:0,diag:null};
+    let dist=0,t=0,heading=0,maxDecel=0; const h=1/240;
+    while(S.vx>0.1&&t<30){
+      physStep(S,{steer,gas:false,brake:true,hand:false,tcs:true,abs:useAbs},
+               {mu,grade:0,offroad:mu<0.6},h);
+      dist+=S.vx*h; heading+=S.om*h; t+=h;
+      maxDecel=Math.max(maxDecel,-S.aLongF);
+    }
+    return {dist:+dist.toFixed(1),time:+t.toFixed(2),headingDeg:+(heading*57.3).toFixed(0),
+            maxDecel:+maxDecel.toFixed(1)};
+  };
+  const accelTest=()=>{
+    const S={vx:0,vy:0,om:0,aLongF:0,aLatF:0,diag:null};
+    let t=0; const h=1/240;
+    while(S.vx<100/3.6&&t<30){ physStep(S,{steer:0,gas:true,brake:false,hand:false,tcs:true,abs:true},
+      {mu:CAR.muAsphalt,grade:0,offroad:false},h); t+=h; }
+    return +t.toFixed(2);
+  };
+  window.__RMGT_PHYS={
+    brakeStraightAsphaltABS:brakeTest(CAR.muAsphalt,0,true),
+    brakeTurningAsphaltABS:brakeTest(CAR.muAsphalt,0.3,true),
+    brakeStraightGrassABS:brakeTest(CAR.muGrass,0,true),
+    brakeStraightAsphaltNoABS:brakeTest(CAR.muAsphalt,0,false),
+    accel0to100:accelTest()};
+  document.title='PHYS '+JSON.stringify(window.__RMGT_PHYS);
 }
 if(params.has('sim')){
   // headless physics verification: fast-forward the autopilot
