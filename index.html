@@ -43,7 +43,7 @@
   #times{font-size:12px;color:#dbe9f5;margin-top:4px;font-variant-numeric:tabular-nums;line-height:1.55}
   #mapBox{top:calc(env(safe-area-inset-top) + 10px);right:calc(env(safe-area-inset-right) + 12px);padding:6px}
   #minimap{display:block}
-  #speedo{right:calc(env(safe-area-inset-right) + 218px);bottom:calc(env(safe-area-inset-bottom) + 16px);text-align:right;min-width:150px}
+  #speedo{right:calc(env(safe-area-inset-right) + 232px);bottom:calc(env(safe-area-inset-bottom) + min(232px,52vh));text-align:right;min-width:150px}
   #speed{font-size:44px;font-weight:900;font-style:italic;line-height:1;font-variant-numeric:tabular-nums}
   #speed small{font-size:13px;color:#9fb6c9;font-style:normal}
   #gear{font-size:20px;font-weight:900;color:#ffd75e;display:inline-block;margin-left:8px}
@@ -65,20 +65,57 @@
   #countdown{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(70px,18vw,140px);font-weight:900;font-style:italic;text-shadow:0 6px 40px rgba(0,0,0,.7)}
   #wrongWay{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:26px;font-weight:900;color:#ff3b30;text-shadow:0 2px 12px #000}
   /* ---------- touch controls ---------- */
-  .ctl{position:fixed;z-index:25;display:flex;gap:12px;pointer-events:none}
-  #steerCtl{left:calc(env(safe-area-inset-left) + 16px);bottom:calc(env(safe-area-inset-bottom) + 18px)}
-  #pedalCtl{right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 18px);align-items:flex-end}
-  .btn{pointer-events:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.45);
-    background:rgba(10,18,28,.45);color:#fff;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;
-    touch-action:none;backdrop-filter:blur(3px)}
-  .btn.pressed{background:rgba(225,6,0,.65);border-color:#fff}
-  .btn.pedal{width:86px;height:110px;border-radius:18px;font-size:15px;flex-direction:column;gap:2px}
+  .ctl,.smallBtns{position:fixed;inset:0;z-index:25;pointer-events:none}
+  .btn,.sbtn{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;
+    border:2px solid rgba(255,255,255,.45);background:rgba(10,18,28,.45);color:#fff;font-weight:900;
+    display:flex;align-items:center;justify-content:center;backdrop-filter:blur(3px);text-shadow:0 1px 4px rgba(0,0,0,.7)}
+  .btn{width:84px;height:84px;border-radius:50%;font-size:32px}
+  .btn.pressed,.sbtn.pressed{background:rgba(225,6,0,.65);border-color:#fff}
+  .btn.pedal{width:92px;height:104px;border-radius:20px;font-size:15px;flex-direction:column;gap:2px}
   .btn.pedal b{font-size:26px}
-  #btnGas{height:132px}
-  .smallBtns{position:fixed;z-index:25;right:calc(env(safe-area-inset-right) + 14px);top:calc(env(safe-area-inset-top) + 132px);display:flex;flex-direction:column;gap:10px}
-  .sbtn{pointer-events:auto;width:52px;height:52px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(10,18,28,.45);color:#fff;font-size:19px;display:flex;align-items:center;justify-content:center;touch-action:none}
-  .sbtn.pressed{background:rgba(225,6,0,.65)}
-  #btnReset{left:calc(env(safe-area-inset-left) + 16px);bottom:calc(env(safe-area-inset-bottom) + 112px);position:fixed;z-index:25}
+  #btnGas{height:128px}
+  #btnBrake{border-color:rgba(255,120,110,.75)}
+  .sbtn{width:54px;height:54px;border-radius:50%;font-size:19px;z-index:26}
+  body.editingLayout .btn,body.editingLayout .sbtn{border-style:dashed;border-color:#ffd75e;z-index:60}
+  body.editingLayout .btn.sel,body.editingLayout .sbtn.sel{border-color:#e10600;background:rgba(225,6,0,.5)}
+  /* ---------- v4 overlays: vignette / speed lines / fps ---------- */
+  #vignette{position:fixed;inset:0;z-index:15;pointer-events:none;
+    background:radial-gradient(ellipse at center,transparent 58%,rgba(2,6,12,.42) 100%)}
+  #speedFx{position:fixed;inset:0;z-index:16;pointer-events:none;opacity:0;
+    background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 7deg,rgba(255,255,255,.16) 7.4deg 7.8deg,transparent 8.2deg 15deg);
+    -webkit-mask-image:radial-gradient(ellipse at center,transparent 52%,#000 88%);
+    mask-image:radial-gradient(ellipse at center,transparent 52%,#000 88%)}
+  #fpsBox{position:fixed;z-index:28;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 86px);
+    background:rgba(6,12,20,.55);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:3px 9px;
+    font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none}
+  /* ---------- v4 settings ---------- */
+  #settingsOv{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.78);backdrop-filter:blur(5px)}
+  #settingsCard{width:min(94vw,760px);height:min(92vh,560px);display:flex;flex-direction:column;
+    background:linear-gradient(180deg,#16222f,#0a121c);border:1px solid rgba(255,255,255,.22);border-radius:18px;overflow:hidden}
+  #settingsHead{display:flex;align-items:center;gap:10px;padding:12px 16px 8px}
+  #settingsHead h2{font-size:21px;font-style:italic;font-weight:900;margin-right:auto}
+  #settingsTabs{display:flex;gap:6px;padding:0 16px 10px;flex-wrap:wrap}
+  .stab{padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);
+    font-size:13px;font-weight:800;cursor:pointer;color:#dbe9f5}
+  .stab.on{background:#e10600;border-color:#e10600;color:#fff}
+  #settingsBody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 16px 16px}
+  .setRow{display:flex;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .setRow .lab{flex:0 0 148px;font-size:14px;font-weight:700}
+  .setRow .lab small{display:block;font-size:11px;color:#9fb6c9;font-weight:600;margin-top:1px}
+  .setRow .ctl2{flex:1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .seg{padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.07);
+    font-size:13px;font-weight:800;cursor:pointer;color:#dbe9f5}
+  .seg.on{background:#e10600;border-color:#e10600;color:#fff}
+  .setRow input[type=range]{flex:1;min-width:120px;accent-color:#e10600;height:28px;touch-action:pan-x}
+  .setVal{flex:0 0 52px;text-align:right;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+  .setBtn{padding:9px 18px;border-radius:10px;border:none;background:linear-gradient(180deg,#ff2a1e,#b00500);
+    color:#fff;font-size:14px;font-weight:900;cursor:pointer}
+  .setBtn.ghost{background:rgba(255,255,255,.14)}
+  #layoutBar{position:fixed;z-index:55;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw;
+    background:rgba(8,14,22,.88);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:8px 12px;font-size:13px;font-weight:800}
+  #layoutBar input[type=range]{width:90px;accent-color:#e10600}
+  #layoutBar .seg{padding:5px 10px;font-size:12px}
   /* ---------- finish / pause ---------- */
   .overlay{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(4,8,14,.72);backdrop-filter:blur(5px)}
   .card{background:linear-gradient(180deg,#14202f,#0a121c);border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:28px 36px;text-align:center;min-width:min(86vw,380px)}
@@ -91,12 +128,14 @@
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="vignette"></div><div id="speedFx"></div>
+<div id="fpsBox" class="hidden">-- FPS</div>
 
 <div id="menu">
   <div class="kicker">RM STUDIO PRESENTS</div>
   <h1>RM <span>GT</span></h1>
   <div class="sub">北宜公路 台9線 ・ 石牌縣界 → 頭城</div>
-  <div class="meta">真實道路 5.4 km 下坡 ・ 海拔 536m → 298m ・ 3 台對手車 ・ 點對點競速 ・ v3 真實車模 ・ 物理 v2.1（摩擦圓/重量轉移/橡膠輪胎）</div>
+  <div class="meta">真實道路 5.4 km 下坡 ・ 海拔 536m → 298m ・ 3 台對手車 ・ 點對點競速 ・ v4 畫面升級 ・ 物理 v2.1（摩擦圓/重量轉移/橡膠輪胎）</div>
   <div id="rotateHint">📱 請把手機橫放，體驗最好</div>
   <div class="panel">
     <div class="group"><label>車色 PAINT</label><div class="swatches" id="swatches"></div></div>
@@ -105,7 +144,7 @@
         <div class="tg on" id="tgTcs">TCS 循跡</div>
         <div class="tg on" id="tgBrake">自動煞車</div>
         <div class="tg on" id="tgAbs">ABS 防鎖死</div>
-        <div class="tg on" id="tgQuality">畫質：高</div>
+        <div class="tg" id="btnSettings">⚙ 設定</div>
       </div>
       <label style="margin-top:10px">輪胎 TIRES</label>
       <div class="toggles">
@@ -172,9 +211,30 @@
     <p>北宜公路 石牌 → 頭城</p>
     <button id="resumeBtn">繼續</button>
     <button class="ghost" id="restartBtn">重新開始</button>
+    <button class="ghost" id="pauseSettingsBtn">⚙ 設定</button>
     <button class="ghost" id="resetViewBtn">重置畫面</button>
     <button class="ghost" id="quitBtn">回選單</button>
   </div>
+</div>
+
+<div id="settingsOv" class="hidden">
+  <div id="settingsCard">
+    <div id="settingsHead"><h2>⚙ 設定 SETTINGS</h2>
+      <button class="setBtn ghost" id="settingsResetAll">全部重置</button>
+      <button class="setBtn" id="settingsClose">完成</button></div>
+    <div id="settingsTabs"></div>
+    <div id="settingsBody" class="scrollable"></div>
+  </div>
+</div>
+<div id="layoutBar" class="hidden">
+  <span>拖曳按鈕移動 ・ 點選後調大小/透明度</span>
+  <span>大小</span><input type="range" id="layoutSize" min="60" max="150" value="100">
+  <span>透明</span><input type="range" id="layoutOpacity" min="25" max="100" value="100">
+  <div class="seg" data-preset="default">預設</div>
+  <div class="seg" data-preset="big">大按鈕</div>
+  <div class="seg" data-preset="leftGas">左手油門</div>
+  <div class="seg" id="layoutReset">重置</div>
+  <button class="setBtn" id="layoutDone">完成</button>
 </div>
 
 <script type="module">
@@ -4898,10 +4958,59 @@ return GLTFLoader;
 const ROUTE = [[0.0,0.0,-0.0],[9.7,-0.2,7.0],[20.0,-0.4,13.1],[31.2,-0.5,16.9],[43.2,-0.9,17.9],[55.1,-1.3,17.5],[66.3,-1.7,13.0],[75.5,-2.1,5.5],[83.5,-2.5,-3.2],[90.9,-2.9,-12.7],[98.2,-3.3,-22.1],[106.3,-3.8,-31.0],[114.8,-4.2,-39.4],[124.5,-4.6,-46.3],[135.1,-4.9,-52.0],[144.7,-5.2,-59.1],[152.8,-5.4,-67.8],[159.4,-5.5,-77.7],[164.6,-5.6,-88.5],[169.8,-5.7,-99.2],[175.1,-5.7,-109.9],[181.5,-5.7,-120.0],[188.3,-5.8,-129.8],[196.0,-5.8,-138.9],[204.8,-5.9,-147.0],[214.0,-6.0,-154.7],[223.7,-6.2,-161.7],[233.5,-6.4,-168.6],[243.6,-6.6,-175.1],[254.0,-7.0,-181.1],[264.4,-7.4,-187.1],[275.2,-7.8,-192.2],[286.5,-8.4,-196.3],[298.4,-9.0,-197.4],[310.2,-9.7,-195.1],[321.6,-10.4,-191.5],[333.3,-11.2,-188.6],[344.9,-12.0,-185.8],[356.7,-12.9,-183.4],[368.6,-13.8,-182.0],[380.6,-14.7,-181.7],[392.6,-15.6,-182.2],[404.6,-16.6,-183.0],[416.4,-17.5,-184.7],[428.3,-18.4,-186.5],[440.2,-19.2,-188.2],[452.1,-20.1,-190.0],[464.0,-20.9,-191.7],[475.8,-21.7,-193.7],[487.6,-22.4,-196.0],[499.4,-23.1,-198.4],[511.2,-23.7,-200.7],[523.0,-24.3,-203.0],[534.7,-24.9,-205.4],[546.5,-25.3,-207.7],[558.3,-25.8,-210.0],[570.1,-26.2,-212.4],[581.7,-26.6,-215.3],[593.4,-26.9,-218.2],[604.9,-27.3,-221.6],[615.9,-27.6,-226.3],[626.8,-27.9,-231.3],[637.7,-28.2,-236.3],[648.6,-28.5,-241.3],[659.5,-28.7,-246.3],[670.4,-29.0,-251.3],[681.4,-29.2,-256.3],[692.5,-29.5,-260.7],[704.0,-29.8,-264.2],[715.9,-30.0,-265.8],[727.9,-30.3,-265.3],[739.1,-30.6,-261.2],[750.0,-31.0,-256.1],[760.3,-31.3,-250.1],[769.7,-31.7,-242.7],[777.8,-32.1,-233.9],[785.2,-32.4,-224.6],[792.9,-32.9,-215.4],[800.6,-33.3,-206.2],[808.2,-33.8,-197.0],[817.1,-34.3,-189.0],[826.2,-34.8,-181.2],[835.5,-35.4,-173.6],[845.3,-36.1,-166.7],[855.2,-36.7,-160.1],[865.2,-37.4,-153.4],[875.2,-38.1,-146.7],[885.1,-38.9,-140.0],[894.2,-39.6,-132.2],[901.2,-40.4,-122.6],[905.4,-41.2,-111.5],[906.1,-41.9,-99.6],[904.4,-42.7,-87.8],[899.4,-43.5,-77.2],[892.4,-44.2,-67.5],[883.9,-44.9,-59.1],[873.3,-45.5,-53.5],[861.6,-46.0,-51.3],[849.6,-46.6,-50.9],[837.6,-47.0,-51.4],[825.6,-47.5,-51.8],[813.6,-47.9,-52.2],[801.6,-48.3,-52.6],[789.6,-48.7,-53.2],[777.7,-49.0,-54.9],[766.7,-49.4,-59.7],[756.8,-49.7,-66.5],[746.9,-50.1,-73.2],[737.0,-50.4,-80.0],[727.1,-50.8,-86.7],[717.3,-51.2,-93.6],[707.5,-51.6,-100.6],[697.8,-52.0,-107.6],[688.1,-52.5,-114.6],[678.4,-53.0,-121.6],[668.6,-53.5,-128.5],[658.3,-54.0,-134.6],[647.0,-54.5,-138.4],[635.2,-55.0,-140.7],[623.2,-55.5,-140.1],[611.3,-56.0,-138.6],[599.5,-56.4,-136.3],[587.9,-56.9,-133.5],[576.2,-57.4,-130.6],[564.5,-57.9,-127.8],[552.9,-58.3,-124.9],[541.2,-58.8,-121.9],[529.6,-59.2,-118.9],[518.0,-59.6,-115.8],[506.7,-60.0,-111.7],[495.4,-60.3,-107.6],[484.2,-60.6,-103.5],[473.1,-60.9,-98.9],[462.3,-61.2,-93.7],[451.5,-61.4,-88.5],[441.1,-61.6,-82.4],[431.0,-61.9,-76.1],[421.5,-62.1,-68.7],[412.7,-62.3,-60.6],[404.3,-62.5,-52.2],[397.0,-62.7,-42.7],[389.7,-62.9,-33.2],[382.4,-63.2,-23.7],[375.3,-63.5,-14.1],[368.4,-63.8,-4.3],[361.4,-64.2,5.4],[353.1,-64.7,14.0],[344.2,-65.2,22.0],[334.8,-65.7,29.3],[324.6,-66.3,35.6],[314.2,-66.9,41.6],[303.8,-67.6,47.6],[294.3,-68.3,54.9],[286.4,-69.0,63.8],[281.2,-69.8,74.5],[279.2,-70.5,86.3],[278.1,-71.2,98.1],[277.8,-72.0,110.1],[277.5,-72.7,122.0],[277.2,-73.4,133.9],[276.9,-74.0,145.8],[276.6,-74.6,157.8],[276.4,-75.2,169.7],[277.0,-75.8,181.6],[279.0,-76.3,193.3],[281.7,-76.9,205.0],[284.9,-77.4,216.5],[288.6,-78.0,227.8],[292.6,-78.5,239.0],[296.7,-79.0,250.3],[300.8,-79.6,261.5],[304.9,-80.2,272.7],[308.9,-80.7,283.9],[313.0,-81.4,295.1],[317.1,-82.0,306.4],[321.2,-82.7,317.6],[325.2,-83.5,328.8],[328.3,-84.3,340.4],[330.4,-85.1,352.1],[331.9,-86.0,363.9],[332.8,-86.9,375.8],[333.5,-87.8,387.7],[333.6,-88.7,399.6],[333.7,-89.6,411.6],[335.9,-90.5,423.2],[339.6,-91.3,434.5],[345.4,-92.1,445.0],[351.7,-92.9,455.1],[358.5,-93.7,464.9],[365.3,-94.4,474.8],[373.3,-95.0,483.6],[382.3,-95.5,491.5],[392.7,-96.0,497.6],[403.3,-96.4,503.0],[415.0,-96.8,505.8],[426.9,-97.1,506.8],[438.9,-97.3,506.8],[450.8,-97.6,505.2],[462.2,-97.7,501.8],[473.4,-97.9,497.4],[483.5,-98.0,491.0],[493.6,-98.1,484.5],[503.7,-98.3,478.0],[514.4,-98.5,472.6],[525.6,-98.7,468.4],[537.2,-98.9,465.8],[549.3,-99.2,465.6],[561.3,-99.6,465.5],[573.3,-100.0,465.0],[585.2,-100.5,464.1],[597.1,-101.0,462.6],[608.1,-101.6,457.7],[617.9,-102.3,450.9],[627.1,-102.9,443.2],[635.8,-103.7,435.0],[643.6,-104.4,425.9],[650.9,-105.1,416.5],[658.2,-105.9,407.0],[665.5,-106.6,397.5],[672.8,-107.2,388.1],[680.0,-107.9,378.5],[686.2,-108.5,368.3],[692.1,-109.0,357.9],[696.3,-109.5,346.8],[699.7,-110.0,335.4],[700.8,-110.4,323.5],[701.5,-110.8,311.6],[701.2,-111.1,299.7],[700.8,-111.4,287.8],[700.5,-111.7,275.9],[700.1,-112.0,263.9],[699.7,-112.3,252.0],[699.6,-112.6,240.1],[699.5,-112.9,228.2],[701.0,-113.2,216.4],[703.5,-113.6,204.7],[708.9,-114.0,194.2],[716.4,-114.4,185.2],[726.2,-114.9,178.2],[737.3,-115.4,173.9],[749.2,-116.0,172.3],[760.9,-116.6,173.4],[772.3,-117.2,177.1],[783.2,-117.9,182.1],[793.0,-118.7,189.0],[802.8,-119.5,195.9],[812.8,-120.3,202.5],[822.8,-121.2,209.2],[832.8,-122.1,215.8],[843.3,-123.0,221.5],[854.2,-123.9,226.5],[865.1,-124.9,231.5],[876.5,-125.9,235.3],[887.9,-126.8,239.0],[899.6,-127.8,241.9],[911.2,-128.8,244.7],[922.9,-129.7,247.5],[934.6,-130.6,250.3],[946.3,-131.5,253.1],[958.0,-132.4,255.4],[969.8,-133.3,257.7],[981.6,-134.1,259.9],[993.4,-134.9,262.2],[1005.2,-135.7,264.4],[1017.0,-136.4,266.7],[1029.0,-137.2,268.1],[1040.9,-138.0,269.4],[1052.8,-138.7,270.8],[1064.8,-139.4,272.2],[1076.7,-140.1,273.5],[1088.6,-140.8,274.9],[1100.6,-141.5,275.5],[1112.6,-142.2,275.5],[1124.6,-142.8,275.3],[1136.3,-143.4,272.6],[1147.8,-144.0,269.0],[1159.0,-144.5,264.9],[1169.9,-145.1,259.9],[1180.9,-145.6,254.9],[1191.9,-146.0,250.3],[1202.9,-146.5,245.6],[1212.5,-146.9,238.4],[1221.9,-147.3,230.9],[1231.1,-147.6,223.2],[1239.5,-148.0,214.8],[1247.8,-148.4,206.1],[1256.1,-148.7,197.5],[1264.8,-149.1,189.3],[1273.9,-149.5,181.5],[1284.7,-149.9,176.3],[1296.6,-150.3,174.9],[1308.3,-150.8,176.8],[1319.2,-151.3,181.6],[1329.8,-151.9,187.4],[1340.1,-152.5,193.5],[1350.4,-153.1,199.7],[1360.7,-153.8,205.8],[1370.7,-154.6,212.4],[1380.6,-155.3,219.1],[1388.2,-156.1,228.3],[1393.8,-156.9,238.8],[1397.5,-157.8,250.1],[1400.2,-158.6,261.7],[1401.7,-159.4,273.5],[1403.2,-160.2,285.4],[1404.9,-161.0,297.2],[1406.8,-161.7,309.0],[1410.3,-162.4,320.3],[1414.4,-163.1,331.5],[1420.3,-163.7,341.9],[1426.5,-164.3,352.1],[1431.5,-164.8,362.9],[1435.6,-165.3,374.1],[1437.8,-165.6,385.8],[1438.4,-166.0,397.7],[1438.1,-166.2,409.6],[1437.7,-166.4,421.5],[1437.5,-166.6,433.5],[1438.0,-166.7,445.4],[1441.6,-166.7,456.6],[1447.9,-166.7,466.8],[1455.2,-166.6,476.3],[1461.7,-166.6,486.3],[1464.6,-166.5,497.8],[1463.8,-166.4,509.6],[1460.5,-166.3,521.1],[1456.6,-166.2,532.4],[1452.8,-166.1,543.6],[1449.5,-166.0,555.1],[1448.2,-165.9,566.9],[1449.4,-165.9,578.7],[1452.3,-166.0,590.3],[1457.8,-166.1,600.8],[1466.1,-166.3,609.2],[1476.2,-166.5,615.6],[1486.9,-166.7,620.9],[1497.2,-167.0,627.1],[1506.4,-167.3,634.5],[1512.7,-167.6,644.7],[1518.0,-168.0,655.4],[1521.9,-168.3,666.7],[1525.8,-168.8,677.9],[1529.7,-169.2,689.2],[1533.3,-169.7,700.6],[1536.2,-170.2,712.2],[1539.0,-170.7,723.8],[1541.9,-171.2,735.3],[1544.9,-171.7,746.9],[1547.8,-172.3,758.5],[1551.4,-172.8,769.8],[1555.9,-173.4,780.9],[1561.0,-174.1,791.7],[1566.5,-174.8,802.3],[1571.5,-175.6,813.1],[1575.6,-176.4,824.3],[1577.9,-177.2,836.0],[1577.4,-178.0,847.8],[1574.5,-178.8,859.3],[1570.7,-179.6,870.6],[1566.4,-180.5,881.8],[1562.1,-181.3,892.9],[1557.8,-182.1,904.1],[1552.6,-183.0,914.8],[1546.8,-183.8,925.2],[1541.0,-184.7,935.6],[1535.1,-185.5,946.1],[1532.5,-186.3,957.3],[1538.2,-187.2,967.2],[1549.6,-188.0,970.5],[1561.1,-188.8,968.0],[1569.3,-189.6,959.7],[1573.7,-190.4,948.7],[1577.9,-191.2,937.5],[1582.0,-192.1,926.3],[1586.2,-193.1,915.1],[1591.4,-194.1,904.4],[1598.2,-195.1,894.6],[1606.0,-196.1,885.6],[1614.6,-197.2,877.2],[1623.7,-198.3,869.5],[1632.9,-199.4,861.8],[1642.3,-200.4,854.4],[1651.7,-201.5,846.9],[1661.1,-202.6,839.5],[1670.5,-203.7,832.1],[1679.9,-204.8,824.6],[1689.3,-205.8,817.2],[1699.3,-206.9,810.7],[1710.1,-208.0,805.6],[1721.8,-209.1,803.6],[1733.7,-210.2,802.0],[1744.4,-211.2,796.7],[1754.2,-212.3,789.8],[1762.0,-213.3,780.8],[1766.8,-214.2,769.9],[1771.4,-215.1,758.9],[1776.4,-215.8,748.0],[1782.8,-216.4,738.0],[1792.7,-216.8,731.3],[1804.5,-217.1,729.7],[1816.2,-217.3,732.0],[1826.6,-217.5,737.6],[1834.0,-217.5,746.9],[1837.4,-217.5,758.2],[1836.0,-217.5,770.0],[1830.8,-217.4,780.6],[1823.3,-217.4,789.9],[1815.4,-217.3,798.9],[1807.5,-217.2,807.8],[1800.1,-217.2,817.2],[1793.0,-217.1,826.9],[1786.0,-217.2,836.5],[1780.1,-217.2,846.9],[1774.2,-217.4,857.4],[1768.4,-217.5,867.8],[1762.5,-217.8,878.2],[1756.6,-218.0,888.6],[1750.8,-218.3,899.0],[1744.1,-218.7,908.9],[1737.0,-219.0,918.5],[1729.8,-219.4,928.1],[1722.5,-219.8,937.5],[1714.6,-220.3,946.5],[1706.7,-220.7,955.5],[1698.9,-221.2,964.6],[1691.3,-221.7,973.8],[1683.9,-222.3,983.2],[1676.8,-222.8,992.8],[1670.9,-223.4,1003.2],[1665.6,-224.1,1013.9],[1659.7,-224.8,1024.2],[1653.4,-225.5,1034.4],[1645.9,-226.3,1043.7],[1638.1,-227.2,1052.8],[1630.3,-228.1,1061.8],[1622.2,-229.0,1070.6],[1614.9,-230.0,1080.1],[1608.2,-231.0,1090.0],[1601.7,-232.0,1100.0],[1595.3,-232.9,1110.1],[1588.9,-233.8,1120.2],[1582.0,-234.6,1130.0],[1574.1,-235.4,1138.9],[1564.8,-236.0,1146.4],[1554.8,-236.6,1153.0],[1544.1,-237.2,1158.3],[1533.3,-237.4,1163.6],[1523.9,-237.7,1170.9],[1523.9,-238.0,1171.0]];
 const ROAD_W = 7.6, HALF = ROAD_W/2;
 
+
+// ===== v4 設定核心(每個設定都真的生效,存 localStorage) =====
+// SETTINGS_CORE_START
+const LAYOUT_DEFAULTS={
+  btnLeft:{x:9,y:78,s:1,o:1}, btnRight:{x:21.5,y:78,s:1,o:1},
+  btnBrake:{x:79,y:80,s:1,o:1}, btnGas:{x:92,y:75,s:1,o:1},
+  btnHand:{x:79,y:50,s:1,o:1}, btnCam:{x:92,y:42,s:1,o:1},
+  btnPause:{x:6,y:40,s:1,o:1}, btnReset:{x:6,y:56,s:1,o:1}};
+const SET_DEFAULTS={
+  quality:'high', shadows:true, shadowRes:2048, reflections:1, vegetation:1,
+  drawDist:1500, pixelRatio:0, fpsCap:0, fpsCounter:false,
+  timeOfDay:'noon', weather:'clear', vignette:true, speedLines:true,
+  steerSens:1, btnSize:1, btnOpacity:1, vibration:true,
+  fov:62, shake:true, shakeAmt:1, chaseDist:8.4,
+  volMaster:1, volEngine:1, volTire:1, volCrash:1, mute:false,
+  tcs:true, abs:true, autoBrake:true, aiDiff:'normal', aiCount:3,
+  hudMap:true, hudTire:true, hudGauges:true, hudInfo:true, speedUnit:'kmh',
+  layout:null};
+function sanitizeSettings(raw){
+  const out=Object.assign({},SET_DEFAULTS);
+  if(raw&&typeof raw==='object'){
+    for(const k of Object.keys(SET_DEFAULTS)){
+      if(k==='layout') continue;
+      if(raw[k]!==undefined&&typeof raw[k]===typeof SET_DEFAULTS[k]) out[k]=raw[k];
+    }
+    if(raw.layout&&typeof raw.layout==='object'){
+      out.layout={};
+      for(const id of Object.keys(LAYOUT_DEFAULTS)){
+        const d=LAYOUT_DEFAULTS[id], r=raw.layout[id];
+        out.layout[id]=(r&&isFinite(r.x)&&isFinite(r.y))
+          ? {x:Math.min(97,Math.max(3,r.x)),y:Math.min(95,Math.max(5,r.y)),
+             s:Math.min(1.6,Math.max(0.6,isFinite(r.s)?r.s:1)),
+             o:Math.min(1,Math.max(0.2,isFinite(r.o)?r.o:1))}
+          : Object.assign({},d);
+      }
+    }
+  }
+  if(!out.layout) out.layout=JSON.parse(JSON.stringify(LAYOUT_DEFAULTS));
+  out.aiCount=Math.min(5,Math.max(1,Math.round(out.aiCount)||3));
+  return out;
+}
+function loadSettings(){
+  try{ return sanitizeSettings(JSON.parse(localStorage.getItem('rmgt_settings_v4')||'null')); }
+  catch(e){ return sanitizeSettings(null); }
+}
+function saveSettings(){ try{ localStorage.setItem('rmgt_settings_v4',JSON.stringify(SET)); }catch(e){} }
+// SETTINGS_CORE_END
+let SET=loadSettings();
+
 // ---------- renderer / scene ----------
 const canvas = document.getElementById('gl');
-const renderer = new THREE.WebGLRenderer({canvas, antialias:true, powerPreference:'high-performance'});
-renderer.shadowMap.enabled = true;
+const renderer = new THREE.WebGLRenderer({canvas, antialias:SET.quality!=='low', powerPreference:'high-performance'}); // 低畫質關 AA(重開頁面生效)
+renderer.shadowMap.enabled = SET.shadows;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -4922,9 +5031,10 @@ scene.fog = new THREE.Fog(0xc7dbe8, 180, 1500);
   scene.environment=pmrem.fromScene(envScene,0.04).texture;
 }
 const camera = new THREE.PerspectiveCamera(64, 1, 0.1, 4000);
-let qualityHigh = true;
+function qualityDprCap(){ return {low:1,mid:1.5,high:2,ultra:2.5}[SET.quality]||2; }
 function applySize(){
-  const dpr = Math.min(window.devicePixelRatio||1, qualityHigh?2:1.3);
+  const cap=SET.pixelRatio>0?SET.pixelRatio:qualityDprCap();
+  const dpr = Math.min(window.devicePixelRatio||1, cap);
   const vv=window.visualViewport;
   const w=vv?vv.width:innerWidth, h=vv?vv.height:innerHeight;
   renderer.setPixelRatio(dpr);
@@ -4938,23 +5048,32 @@ function resetView(){ // 畫面被放大/偏移時彈回:捲回原點+重算尺�
 }
 addEventListener('resize', applySize);
 
-// sky gradient dome
+// sky gradient dome + sun glow (v4 shader,時間/天氣改 uniforms)
+const skyUniforms={
+  topColor:{value:new THREE.Color(0x2f6fb4)}, horizonColor:{value:new THREE.Color(0xc7dbe8)},
+  sunDir:{value:new THREE.Vector3(-0.45,0.75,-0.3).normalize()},
+  sunColor:{value:new THREE.Color(0xfff2dd)}, sunGlow:{value:0.55}};
 {
-  const c=document.createElement('canvas'); c.width=4; c.height=256;
-  const g=c.getContext('2d'), gr=g.createLinearGradient(0,0,0,256);
-  gr.addColorStop(0,'#2f6fb4'); gr.addColorStop(.45,'#7db3dd'); gr.addColorStop(.72,'#c7dbe8'); gr.addColorStop(1,'#e8eef0');
-  g.fillStyle=gr; g.fillRect(0,0,4,256);
-  const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
-  const sky=new THREE.Mesh(new THREE.SphereGeometry(2600,24,14), new THREE.MeshBasicMaterial({map:tex,side:THREE.BackSide,fog:false}));
+  const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
+    uniforms:skyUniforms,
+    vertexShader:`varying vec3 vDir; void main(){ vDir=normalize(position);
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader:`varying vec3 vDir; uniform vec3 topColor,horizonColor,sunColor,sunDir; uniform float sunGlow;
+      void main(){ float h=clamp(vDir.y,0.0,1.0);
+        vec3 col=mix(horizonColor,topColor,pow(h,0.55));
+        float d=max(dot(normalize(vDir),normalize(sunDir)),0.0);
+        col+=sunColor*(pow(d,220.0)*1.6+pow(d,10.0)*sunGlow);
+        gl_FragColor=vec4(col,1.0); }`});
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(2600,28,16),skyMat);
   sky.position.set(900,-80,450); scene.add(sky);
 }
 const sun = new THREE.DirectionalLight(0xfff2dd, 2.9);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(SET.shadowRes,SET.shadowRes);
 sun.shadow.camera.left=-70; sun.shadow.camera.right=70; sun.shadow.camera.top=70; sun.shadow.camera.bottom=-70;
 sun.shadow.camera.near=10; sun.shadow.camera.far=420; sun.shadow.bias=-0.0006;
 scene.add(sun); scene.add(sun.target);
-scene.add(new THREE.HemisphereLight(0xbfdcff, 0x51683f, 1.15));
+const hemi=new THREE.HemisphereLight(0xbfdcff, 0x51683f, 1.15); scene.add(hemi);
 
 // ---------- procedural textures ----------
 function canvasTex(w,h,draw,repeat=true){
@@ -4968,14 +5087,34 @@ function canvasTex(w,h,draw,repeat=true){
 const rnd=(s=>()=>((s=(s*16807)%2147483647)/2147483647))(1234567);
 const asphaltTex = canvasTex(512,512,(g,w,h)=>{
   g.fillStyle='#3e434a'; g.fillRect(0,0,w,h);
-  for(let i=0;i<26000;i++){ const v=38+rnd()*55|0; g.fillStyle=`rgb(${v},${v+3},${v+7})`;
+  for(let i=0;i<42000;i++){ const v=34+rnd()*66|0; g.fillStyle='rgb('+v+','+(v+3)+','+(v+7)+')';
     g.fillRect(rnd()*w, rnd()*h, 1.6, 1.6); }
-  for(let i=0;i<130;i++){ const v=30+rnd()*30|0; g.fillStyle=`rgba(${v},${v},${v+4},.35)`;
+  for(let i=0;i<900;i++){ const v=90+rnd()*70|0; g.fillStyle='rgba('+v+','+(v+4)+','+(v+8)+',.8)';
+    g.fillRect(rnd()*w, rnd()*h, 2.2, 2.2); }
+  for(let i=0;i<150;i++){ const v=28+rnd()*30|0; g.fillStyle='rgba('+v+','+v+','+(v+4)+',.35)';
     g.beginPath(); g.ellipse(rnd()*w,rnd()*h,14+rnd()*46,8+rnd()*26,rnd()*3,0,7); g.fill(); }
-  // tire-polished wheel tracks
+  for(let i=0;i<7;i++){ g.fillStyle='rgba(24,27,32,.5)';
+    g.fillRect(rnd()*w,rnd()*h,60+rnd()*130,40+rnd()*90); }
+  g.strokeStyle='rgba(16,18,22,.75)'; g.lineWidth=1.6;
+  for(let i=0;i<26;i++){ let x=rnd()*w,y=rnd()*h; g.beginPath(); g.moveTo(x,y);
+    for(let k=0;k<6;k++){ x+=(rnd()-.5)*70; y+=(rnd()-.3)*60; g.lineTo(x,y); } g.stroke(); }
   for(const x of [128,384]){ const gr=g.createLinearGradient(x-52,0,x+52,0);
-    gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(.5,'rgba(0,0,0,.30)'); gr.addColorStop(1,'rgba(0,0,0,0)');
+    gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(.5,'rgba(0,0,0,.32)');
+    gr.addColorStop(1,'rgba(0,0,0,0)');
     g.fillStyle=gr; g.fillRect(x-52,0,104,h); }
+});
+asphaltTex.anisotropy=8;
+const asphaltBump = canvasTex(256,256,(g,w,h)=>{
+  g.fillStyle='#808080'; g.fillRect(0,0,w,h);
+  for(let i=0;i<16000;i++){ const v=70+rnd()*120|0; g.fillStyle='rgb('+v+','+v+','+v+')';
+    g.fillRect(rnd()*w,rnd()*h,1.8,1.8); }
+});
+const lineWearTex = canvasTex(128,256,(g,w,h)=>{
+  g.fillStyle='#ffffff'; g.fillRect(0,0,w,h);
+  for(let i=0;i<2600;i++){ g.fillStyle='rgba(62,67,74,'+(0.25+rnd()*0.6)+')';
+    g.fillRect(rnd()*w,rnd()*h,1.5+rnd()*3,1.5+rnd()*4); }
+  for(let i=0;i<40;i++){ g.fillStyle='rgba(62,67,74,.55)';
+    g.beginPath(); g.ellipse(rnd()*w,rnd()*h,3+rnd()*9,2+rnd()*5,rnd()*3,0,7); g.fill(); }
 });
 const groundTex = canvasTex(512,512,(g,w,h)=>{
   g.fillStyle='#527a42'; g.fillRect(0,0,w,h);
@@ -5092,9 +5231,9 @@ function ribbon(latA,latB,yOff,mat,uvScale=1,step=1){
   return mesh;
 }
 ribbon(-5.4,5.4,-0.06,new THREE.MeshStandardMaterial({map:groundTex,color:0x9a8f7a,roughness:1}),0.14,2);
-ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,roughness:.93,metalness:0}),0.132,1);
-const whiteMat=new THREE.MeshStandardMaterial({color:0xf4f6f4,roughness:.55});
-const yellowMat=new THREE.MeshStandardMaterial({color:0xf7b500,roughness:.55});
+ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,bumpMap:asphaltBump,bumpScale:0.6,roughness:.9,metalness:0}),0.132,1);
+const whiteMat=new THREE.MeshStandardMaterial({map:lineWearTex,color:0xf4f6f4,roughness:.6});
+const yellowMat=new THREE.MeshStandardMaterial({map:lineWearTex,color:0xf7b500,roughness:.6});
 ribbon(-HALF+0.12,-HALF+0.30,0.02,whiteMat,1,2);
 ribbon(HALF-0.30,HALF-0.12,0.02,whiteMat,1,2);
 ribbon(-0.24,-0.07,0.02,yellowMat,1,2);   // double yellow center (台9線山區段)
@@ -5132,20 +5271,43 @@ ribbon(0.07,0.24,0.02,yellowMat,1,2);
   const base=new THREE.Mesh(new THREE.CircleGeometry(2600,40),
     new THREE.MeshStandardMaterial({color:0x4c6a44,roughness:1}));
   base.rotation.x=-Math.PI/2; base.position.set(900,-305,450); scene.add(base);
-  const mMat=new THREE.MeshStandardMaterial({color:0x6d8f76,roughness:1,flatShading:true,fog:false});
-  const mMat2=new THREE.MeshStandardMaterial({color:0x5d7f68,roughness:1,flatShading:true,fog:false});
-  for(let i=0;i<26;i++){
-    const ang=i/26*Math.PI*2+rnd()*.2, rad=1250+rnd()*800;
-    const h=190+rnd()*260;
-    const m=new THREE.Mesh(new THREE.ConeGeometry(420+rnd()*380,h,9), i%2?mMat:mMat2);
+  const mMat=new THREE.MeshStandardMaterial({color:0x87a8b8,roughness:1,flatShading:true});
+  const mMat2=new THREE.MeshStandardMaterial({color:0x5d7f68,roughness:1,flatShading:true});
+  for(let i=0;i<30;i++){
+    const ang=i/30*Math.PI*2+rnd()*.2, rad=1750+rnd()*650;
+    const h=300+rnd()*340;
+    const m=new THREE.Mesh(new THREE.ConeGeometry(520+rnd()*420,h,9), mMat);
+    m.scale.z=0.62;
+    m.position.set(900+Math.cos(ang)*rad,-305+h/2-20,450+Math.sin(ang)*rad);
+    m.rotation.y=rnd()*3; scene.add(m);
+  }
+  for(let i=0;i<24;i++){
+    const ang=i/24*Math.PI*2+rnd()*.25, rad=1050+rnd()*450;
+    const h=170+rnd()*230;
+    const m=new THREE.Mesh(new THREE.ConeGeometry(380+rnd()*330,h,9), mMat2);
     m.scale.z=0.62;
     m.position.set(900+Math.cos(ang)*rad,-305+h/2-20,450+Math.sin(ang)*rad);
     m.rotation.y=rnd()*3; scene.add(m);
   }
 }
 
-// ---------- guardrails + posts + delineators ----------
 const dummy=new THREE.Object3D();
+// ---------- 雲:扁橢球 instanced,天氣/畫質控制數量與透明度 ----------
+let cloudMesh=null;
+{
+  const N=90;
+  cloudMesh=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,7),
+    new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.5,fog:false,depthWrite:false}),N);
+  for(let i=0;i<N;i++){
+    const ang=rnd()*Math.PI*2, rad=750+rnd()*1500;
+    dummy.position.set(900+Math.cos(ang)*rad, 430+rnd()*260, 450+Math.sin(ang)*rad);
+    dummy.scale.set(60+rnd()*130, 11+rnd()*18, 38+rnd()*62);
+    dummy.rotation.set(0,rnd()*3,0); dummy.updateMatrix();
+    cloudMesh.setMatrixAt(i,dummy.matrix);
+  }
+  cloudMesh.userData.full=N; cloudMesh.frustumCulled=false; scene.add(cloudMesh);
+}
+// ---------- guardrails + posts + delineators ----------
 function railRibbon(side){
   const pos=[],uv=[],idx=[]; let n=0;
   for(let i=0;i<=NS;i+=2){
@@ -5166,7 +5328,7 @@ function railRibbon(side){
 railRibbon(-1); railRibbon(1);
 {
   const spots=[];
-  for(let s=4;s<TRACK_LEN;s+=8) for(const side of [-1,1]) spots.push([s,side]);
+  for(let s=4;s<TRACK_LEN;s+=4) for(const side of [-1,1]) spots.push([s,side]);
   const post=new THREE.InstancedMesh(new THREE.BoxGeometry(0.14,0.75,0.14),
     new THREE.MeshStandardMaterial({color:0x8b959d,metalness:.6,roughness:.5}),spots.length);
   spots.forEach(([s,side],i)=>{
@@ -5176,6 +5338,20 @@ railRibbon(-1); railRibbon(1);
     dummy.updateMatrix(); post.setMatrixAt(i,dummy.matrix);
   });
   post.castShadow=true; scene.add(post);
+  const rSpots=[];
+  for(let s=6;s<TRACK_LEN;s+=12) for(const side of [-1,1]) rSpots.push([s,side]);
+  const refl=new THREE.InstancedMesh(new THREE.BoxGeometry(0.16,0.09,0.04),
+    new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.35,roughness:.35}),rSpots.length);
+  const rc=new THREE.Color();
+  rSpots.forEach(([s,side],i)=>{
+    const f=sampleAt(s), lat=side*(HALF+0.80);
+    dummy.position.set(f.pos.x+f.right.x*lat,f.pos.y+0.60,f.pos.z+f.right.z*lat);
+    dummy.rotation.set(0,Math.atan2(-f.tan.x,-f.tan.z),0); dummy.scale.setScalar(1);
+    dummy.updateMatrix(); refl.setMatrixAt(i,dummy.matrix);
+    refl.setColorAt(i,rc.setHex((s/12|0)%2?0xff2a1e:0xf5f5f2));
+  });
+  if(refl.instanceColor) refl.instanceColor.needsUpdate=true;
+  scene.add(refl);
   // 反光導標 delineator posts
   const dSpots=[];
   for(let s=10;s<TRACK_LEN;s+=18) dSpots.push([s,(s/18|0)%2?1:-1]);
@@ -5336,6 +5512,51 @@ let treeMeshes=[];
     bushes.setColorAt(i,col);
   });
   bushes.castShadow=true; scene.add(bushes); treeMeshes.push(bushes);
+  const pineSpots=[];
+  for(let s=10;s<TRACK_LEN;s+=7.5) for(const side of [-1,1]){
+    if(rnd()<0.35) continue;
+    pineSpots.push([s+(rnd()-.5)*4, side*(12+Math.pow(rnd(),1.3)*46), 0.8+rnd()*0.9]);
+  }
+  const pineTrunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13,0.22,2.2,6),
+    new THREE.MeshStandardMaterial({color:0x4c3a28,roughness:1}),pineSpots.length);
+  const pineCone=new THREE.InstancedMesh(new THREE.ConeGeometry(1,1,8),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true}),pineSpots.length*3);
+  let pc=0;
+  pineSpots.forEach(([s,lat,sc],i)=>{
+    const f=sampleAt(THREE.MathUtils.clamp(s,0,TRACK_LEN));
+    const x=f.pos.x+f.right.x*lat, z=f.pos.z+f.right.z*lat;
+    const gy=f.pos.y+terrainMeshY(s,lat)-0.7, h=(5.2+rnd()*2.4)*sc;
+    dummy.rotation.set(0,rnd()*6.28,0); dummy.scale.set(sc,h/2.2*0.4,sc);
+    dummy.position.set(x,gy+h*0.18,z); dummy.updateMatrix(); pineTrunk.setMatrixAt(i,dummy.matrix);
+    for(let k=0;k<3;k++){
+      const r=(1.7-k*0.45)*sc, cy=gy+h*(0.42+k*0.24);
+      dummy.scale.set(r,h*0.42,r); dummy.position.set(x,cy,z);
+      dummy.rotation.set(0,rnd()*6.28,0); dummy.updateMatrix();
+      pineCone.setMatrixAt(pc,dummy.matrix);
+      col.setHSL(0.33+rnd()*0.04,0.42+rnd()*0.18,0.16+rnd()*0.09);
+      pineCone.setColorAt(pc,col); pc++;
+    }
+  });
+  pineCone.count=pc; pineCone.castShadow=true; pineTrunk.castShadow=true;
+  if(pineCone.instanceColor) pineCone.instanceColor.needsUpdate=true;
+  scene.add(pineTrunk,pineCone); treeMeshes.push(pineTrunk,pineCone);
+  const grassSpots=[];
+  for(let s=3;s<TRACK_LEN;s+=2.6) for(const side of [-1,1]){
+    if(rnd()<0.25) continue;
+    grassSpots.push([s+(rnd()-.5)*1.6, side*(5.0+rnd()*2.6), 0.5+rnd()*0.8]);
+  }
+  const grass=new THREE.InstancedMesh(new THREE.ConeGeometry(0.55,1,6),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),grassSpots.length);
+  grassSpots.forEach(([s,lat,sc],i)=>{
+    const f=sampleAt(THREE.MathUtils.clamp(s,0,TRACK_LEN));
+    dummy.position.set(f.pos.x+f.right.x*lat,f.pos.y+terrainMeshY(s,lat)+sc*0.32,f.pos.z+f.right.z*lat);
+    dummy.scale.set(sc,sc*0.85,sc); dummy.rotation.set((rnd()-.5)*.3,rnd()*6.28,(rnd()-.5)*.3);
+    dummy.updateMatrix(); grass.setMatrixAt(i,dummy.matrix);
+    col.setHSL(0.26+rnd()*0.07,0.5+rnd()*0.2,0.24+rnd()*0.13);
+    grass.setColorAt(i,col);
+  });
+  if(grass.instanceColor) grass.instanceColor.needsUpdate=true;
+  scene.add(grass); treeMeshes.push(grass);
 }
 // start / finish gantries + km boards
 function gantry(s,tex){
@@ -5483,8 +5704,8 @@ function buildCar(paint){
 
 // ---------- game state ----------
 const PAINTS=[0xd90429,0x1450c8,0xf2f2f2,0x15181c,0xf7b500,0x0e8a5f,0x7a2fd0,0xff6a00];
-const AI_COLORS=[0x1450c8,0xf7b500,0x0e8a5f];
-let paintIdx=0, tcs=true, autoBrake=true, abs=true, tireCompound='semi';
+const AI_COLORS=[0x1450c8,0xf7b500,0x0e8a5f,0x7a2fd0,0xf2f2f2];
+let paintIdx=0, tcs=SET.tcs, autoBrake=SET.autoBrake, abs=SET.abs, tireCompound='semi';
 const playerCar=buildCar(PAINTS[0]); scene.add(playerCar);
 const aiCars=AI_COLORS.map(c=>{const m=buildCar(c); scene.add(m); return m;});
 
@@ -5531,12 +5752,47 @@ function aiWheels(root){
     return {pivot,spin,front,side,updateSpin(dAng){ spin.rotation.x+=dAng; }};
   });
 }
+const glowTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=128;
+  const g=c.getContext('2d'), gr=g.createRadialGradient(64,64,2,64,64,62);
+  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.35,'rgba(255,255,255,.45)');
+  gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,128,128);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; })();
+function attachCarLights(group){
+  const mk=(color,x,y,z,sc,op)=>{
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,
+      opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));
+    sp.position.set(x,y,z); sp.scale.set(sc,sc*0.55,1); group.add(sp); return sp; };
+  const head=[mk(0xcfe6ff,-0.62,0.66,2.32,0.85,0.5),mk(0xcfe6ff,0.62,0.66,2.32,0.85,0.5)];
+  const tail=mk(0xff2a1e,0,0.78,-2.34,1.5,0.4);
+  const exhaust=mk(0xffa03a,0.55,0.3,-2.45,0.5,0);
+  group.userData.lights={head,tail,exhaust};
+}
+attachCarLights(playerCar); aiCars.forEach(attachCarLights);
+let prevThrottle=0;
+function updateCarLights(){
+  const braking=input.brake||(autoBrake&&P.diag&&P.vx>8&&!input.gas);
+  const duskBoost=(SET.timeOfDay==='dusk'||SET.weather==='overcast')?1.5:1;
+  const L=playerCar.userData.lights;
+  if(L){ L.tail.material.opacity=(braking?0.95:0.4)*Math.min(1,duskBoost);
+    L.tail.scale.set(braking?2.1:1.5,(braking?2.1:1.5)*0.55,1);
+    L.head.forEach(h=>h.material.opacity=0.5*duskBoost>0.85?0.85:0.5*duskBoost);
+    const thr=input.gas?1:0, rpm=P.diag?P.diag.rpm:1100;
+    const backfire=(prevThrottle>0&&thr===0&&rpm>5200)?0.9:0;
+    L.exhaust.material.opacity=Math.max(backfire,thr&&rpm>4200?0.28:0.06);
+    const es=backfire?0.95:0.45+thr*0.25; L.exhaust.scale.set(es,es*0.55,1);
+    prevThrottle=thr; }
+  for(const ai of AI){ const a=ai.mesh.userData.lights; if(!a) continue;
+    a.tail.material.opacity=0.45*Math.min(1,duskBoost);
+    a.head.forEach(h=>h.material.opacity=0.5*duskBoost>0.85?0.85:0.5*duskBoost); }
+}
 function swapCarModel(group,model,wheels,paintMat,scale){
   while(group.children.length) group.remove(group.children[0]);
   model.scale.set(scale[0],scale[1],scale[2]);
   group.add(model);
   group.userData.wheels=wheels;
   if(paintMat) group.userData.paintMat=paintMat;
+  attachCarLights(group); // GLB 換上後燈光暈重新掛
+  applyReflections();
 }
 function loadGLB(url,timeoutMs){
   return new Promise((resolve,reject)=>{
@@ -5557,7 +5813,7 @@ loadGLB('assets/hero-player.glb',8000).then(model=>{
   heroLoaded=true;
 }).catch(e=>{ console.warn('hero car load failed, procedural fallback',e); })
  .finally(()=>{ startBtnEl.disabled=false; startBtnEl.textContent=startBtnLabel; });
-['assets/ai-gt.glb','assets/ai-gt-blue.glb','assets/ai-gt-green.glb'].forEach((url,i)=>{
+['assets/ai-gt.glb','assets/ai-gt-blue.glb','assets/ai-gt-green.glb','assets/ai-gt.glb','assets/ai-gt-blue.glb'].forEach((url,i)=>{
   loadGLB(url,12000).then(model=>{
     prepCarMaterials(model,false);
     swapCarModel(aiCars[i],model,aiWheels(model),null,[0.94,0.94,0.94]);
@@ -5566,7 +5822,8 @@ loadGLB('assets/hero-player.glb',8000).then(model=>{
 
 const P={pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:0,steer:0,idx:0,s:0,lat:0,finished:false,
   vx:0,vy:0,om:0,aLongF:0,aLatF:0,pitchVis:0,rollVis:0,suspY:0,suspV:0,prevGrade:0,diag:null};
-const AI=aiCars.map((mesh,i)=>({mesh,s:0,lat:0,speed:0,pace:[0.86,0.90,0.81][i],phase:i*2.1,finished:false,latVel:0,spin:0,hitCd:0}));
+const AI=aiCars.map((mesh,i)=>({mesh,idx:i,s:0,lat:0,speed:0,pace:[0.86,0.90,0.81,0.88,0.83][i],phase:i*2.1,finished:false,latVel:0,spin:0,hitCd:0}));
+function aiActive(ai){ return ai.idx<SET.aiCount; }
 let state='menu'; // menu | countdown | race | paused | finished
 let raceTime=0, countT=0, camMode=0, shake=0, wrongT=0, camYaw=0;
 let bestTime=parseFloat(localStorage.getItem('rmgt_best')||'0')||0;
@@ -5586,6 +5843,7 @@ function resetRace(){
   P.tires=null; P.steerEff=0; camYaw=P.yaw; wheelRot=0; P.damage=0;
   AI.forEach((a,i)=>{
     a.s=START_S+16+i*15; a.lat=i%2?1.7:-1.7; a.speed=0; a.finished=false; a.latVel=0; a.spin=0; a.hitCd=0;
+    a.mesh.visible=aiActive(a);
     placeOnRoad(a.mesh,a.s,a.lat);
   });
   raceTime=0; wrongT=0;
@@ -5597,18 +5855,26 @@ function fmt(t){
   return m+':'+(s<10?'0':'')+s.toFixed(1);
 }
 // ---------- audio: synthesized engine ----------
-let AC=null,osc1,osc2,engGain,engFilter,muted=false,squealGain=null,squealFilter=null;
+let AC=null,osc1,osc2,engGain,engFilter,muted=SET.mute,squealGain=null,squealFilter=null;
+let masterGain=null,tireGain=null,crashGain=null;
+function applyVolumes(){ if(!AC) return;
+  if(masterGain) masterGain.gain.value=SET.mute?0:SET.volMaster;
+  if(tireGain) tireGain.gain.value=SET.volTire;
+  if(crashGain) crashGain.gain.value=SET.volCrash; }
 function initAudio(){
   if(AC) { if(AC.state==='suspended') AC.resume(); return; }
   try{
     AC=new (window.AudioContext||window.webkitAudioContext)();
+    masterGain=AC.createGain(); masterGain.connect(AC.destination);
+    tireGain=AC.createGain(); tireGain.connect(masterGain);
+    crashGain=AC.createGain(); crashGain.connect(masterGain);
     engFilter=AC.createBiquadFilter(); engFilter.type='lowpass'; engFilter.frequency.value=900; engFilter.Q.value=2;
     engGain=AC.createGain(); engGain.gain.value=0;
     osc1=AC.createOscillator(); osc1.type='sawtooth';
     osc2=AC.createOscillator(); osc2.type='square';
     const g2=AC.createGain(); g2.gain.value=0.45;
     osc1.connect(engFilter); osc2.connect(g2); g2.connect(engFilter);
-    engFilter.connect(engGain); engGain.connect(AC.destination);
+    engFilter.connect(engGain); engGain.connect(masterGain);
     osc1.start(); osc2.start();
     // 胎叫:濾波噪聲,音量隨滑移量(克制,跟隨 muted)
     const nb=AC.createBuffer(1,AC.sampleRate,AC.sampleRate), nd=nb.getChannelData(0);
@@ -5617,8 +5883,8 @@ function initAudio(){
     squealFilter=AC.createBiquadFilter(); squealFilter.type='bandpass';
     squealFilter.frequency.value=950; squealFilter.Q.value=7;
     squealGain=AC.createGain(); squealGain.gain.value=0;
-    ns.connect(squealFilter); squealFilter.connect(squealGain); squealGain.connect(AC.destination);
-    ns.start();
+    ns.connect(squealFilter); squealFilter.connect(squealGain); squealGain.connect(tireGain);
+    ns.start(); applyVolumes();
   }catch(e){ AC=null; }
 }
 function engineSound(rpm,throttle,speed){
@@ -5627,7 +5893,7 @@ function engineSound(rpm,throttle,speed){
   osc1.frequency.setTargetAtTime(f,AC.currentTime,0.03);
   osc2.frequency.setTargetAtTime(f*0.5+2,AC.currentTime,0.03);
   engFilter.frequency.setTargetAtTime(500+rpm*0.16+throttle*500,AC.currentTime,0.05);
-  engGain.gain.setTargetAtTime(state==='race'||state==='countdown'?0.035+throttle*0.05+Math.min(.02,speed*0.0004):0,AC.currentTime,0.08);
+  engGain.gain.setTargetAtTime((state==='race'||state==='countdown'?0.035+throttle*0.05+Math.min(.02,speed*0.0004):0)*SET.volEngine,AC.currentTime,0.08);
 }
 let scrapeGain=null;
 function crashSound(intensity){ // 撞擊聲:噪聲爆發+低通,音量依衝量
@@ -5638,7 +5904,7 @@ function crashSound(intensity){ // 撞擊聲:噪聲爆發+低通,音量依衝量
     const src=AC.createBufferSource(); src.buffer=buf;
     const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=420+intensity*900;
     const g=AC.createGain(); g.gain.value=Math.min(0.5,0.06+intensity*0.42);
-    src.connect(f); f.connect(g); g.connect(AC.destination); src.start();
+    src.connect(f); f.connect(g); g.connect(crashGain||AC.destination); src.start();
   }catch(e){}
 }
 function scrapeSound(amount){ // 護欄刮擦:持續高頻噪聲
@@ -5650,7 +5916,7 @@ function scrapeSound(amount){ // 護欄刮擦:持續高頻噪聲
       const ns=AC.createBufferSource(); ns.buffer=nb; ns.loop=true;
       const f=AC.createBiquadFilter(); f.type='highpass'; f.frequency.value=2600;
       scrapeGain=AC.createGain(); scrapeGain.gain.value=0;
-      ns.connect(f); f.connect(scrapeGain); scrapeGain.connect(AC.destination); ns.start();
+      ns.connect(f); f.connect(scrapeGain); scrapeGain.connect(crashGain||AC.destination); ns.start();
     }catch(e){ return; }
   }
   scrapeGain.gain.setTargetAtTime(Math.min(0.06,amount*0.05),AC.currentTime,0.04);
@@ -5888,10 +6154,11 @@ function steerShape(cur,target,dt,speed){ // 觸控二值輸入整形:慢 ramp-i
 }
 function steerEffective(s){ return Math.sign(s)*Math.pow(Math.abs(s),1.35); } // 短按增益壓低,長按才到全鎖
 let wheelRot=0;
+function vibrateHit(i){ if(SET.vibration&&navigator.vibrate&&i>0.12) try{navigator.vibrate(Math.round(20+i*90));}catch(e){} }
 function stepPlayer(dt){
   const steerIn=(input.left?-1:0)+(input.right?1:0);
   P.steer=steerShape(P.steer,steerIn,dt,Math.abs(P.vx));
-  P.steerEff=steerEffective(P.steer);
+  P.steerEff=THREE.MathUtils.clamp(steerEffective(P.steer)*SET.steerSens,-1,1); // 輸入整形,物理參數不動
   _f.set(Math.sin(P.yaw),0,Math.cos(P.yaw));
   _r.set(-_f.z,0,_f.x);
   P.vx=P.vel.dot(_f); P.vy=P.vel.dot(_r); // 同步碰撞修正後的速度
@@ -5929,7 +6196,7 @@ function stepPlayer(dt){
       // 車頭偏轉:撞右護欄車頭被推向左(om>0 右轉),重撞偏轉大但有上限
       P.om+=THREE.MathUtils.clamp(-side*jn*0.035,-0.55,0.55);
       P.vy*=0.72;
-      shake=Math.max(shake,Math.min(1,jn/11));
+      shake=Math.max(shake,Math.min(1,jn/11)); vibrateHit(Math.min(1,jn/11));
       crashSound(Math.min(1,jn/13));
       if(jn>4) P.damage=Math.min(1,(P.damage||0)+(jn-4)*0.012);
       spawnSparks(P.pos,side,sm,Math.min(26,4+jn*1.6));
@@ -5945,7 +6212,7 @@ function stepPlayer(dt){
   scrapeSound(scrapeAmt);
   if(P.s<8){ P.pos.addScaledVector(sm.tan,8-P.s); P.s=8; }
   // 車對車碰撞:動量交換+撞擊位置偏航,AI 被撞偏離/減速
-  for(const ai of AI){
+  for(const ai of AI){ if(!aiActive(ai)) continue;
     ai.hitCd=Math.max(0,(ai.hitCd||0)-dt);
     const relP=P.pos.clone().sub(ai.mesh.position).setY(0);
     const d=relP.length();
@@ -5972,7 +6239,7 @@ function stepPlayer(dt){
         ai.speed=Math.max(0,ai.speed-jVec.dot(aiFrame.tan));
         ai.latVel=(ai.latVel||0)-jVec.dot(aiFrame.right);
         ai.spin=THREE.MathUtils.clamp((ai.spin||0)+dOm*0.8,-0.6,0.6);
-        shake=Math.max(shake,Math.min(1,Math.abs(vn)/13));
+        shake=Math.max(shake,Math.min(1,Math.abs(vn)/13)); vibrateHit(Math.min(1,Math.abs(vn)/13));
         crashSound(Math.min(1,Math.abs(vn)/13));
         if(Math.abs(vn)>5) P.damage=Math.min(1,(P.damage||0)+(Math.abs(vn)-5)*0.010);
         spawnSparks(P.pos.clone().add(ai.mesh.position).multiplyScalar(0.5),0,sm,Math.min(20,3+Math.abs(vn)*1.4));
@@ -6020,11 +6287,12 @@ function stepPlayer(dt){
   return {vF:P.vx,throttle:input.gas?1:0};
 }
 function stepAI(dt){
-  for(const ai of AI){
+  const diffMul={easy:0.92,normal:1,hard:1.06}[SET.aiDiff]||1;
+  for(const ai of AI){ if(!aiActive(ai)) continue;
     const ahead=sampleAt(Math.min(TRACK_LEN,ai.s+34+ai.speed*0.9));
-    let target=Math.sqrt(9.5/Math.max(0.004,Math.abs(ahead.curv)))*ai.pace;
+    let target=Math.sqrt(9.5/Math.max(0.004,Math.abs(ahead.curv)))*ai.pace*diffMul;
     if(ai.finished) target=0;
-    target=Math.min(target,54*ai.pace+6);
+    target=Math.min(target,(54*ai.pace+6)*diffMul);
     // gentle rubber band
     const gap=ai.s-P.s;
     if(gap>260) target*=0.93; else if(gap<-160) target*=1.05;
@@ -6045,7 +6313,7 @@ function stepAI(dt){
   }
 }
 function position(){
-  let p=1; for(const ai of AI) if(ai.s>P.s) p++;
+  let p=1; for(const ai of AI) if(aiActive(ai)&&ai.s>P.s) p++;
   return p;
 }
 function finishRace(){
@@ -6057,7 +6325,7 @@ function finishRace(){
   document.getElementById('finTime').textContent=fmt(raceTime);
   document.getElementById('finDetail').innerHTML=
     '北宜公路 石牌 → 頭城 5.4km<br>最佳 '+fmt(bestTime)+' '+record+
-    (pos===1?'<br>🏁 冠軍！你贏了三台對手車':'<br>再跑一次，追上前面的車');
+    (pos===1?'<br>🏁 冠軍！你贏了所有對手車':'<br>再跑一次，追上前面的車');
   document.getElementById('finishOv').classList.remove('hidden');
   engineSound(1100,0,0);
 }
@@ -6113,8 +6381,9 @@ function drawDial(g,cx,cy,r,val,max,label,unit,redFrom,ticks){
   g.fillText(unit,cx,cy+r*0.52+26);
 }
 function drawGauges(vF,gr){
-  const show=camMode>0&&(state==='race'||state==='countdown'||state==='finished');
+  const show=SET.hudGauges&&camMode>0&&(state==='race'||state==='countdown'||state==='finished');
   el('gaugeBox').classList.toggle('hidden',!show);
+  el('speedo').classList.toggle('hidden',show); // 座艙已有雙圓錶,不重複
   document.body.classList.toggle('cockpit',show);
   if(!show) return;
   // 指針平滑(不抖):一階低通跟隨物理值
@@ -6122,7 +6391,8 @@ function drawGauges(vF,gr){
   GAUGE.rpm+=(gr.rpm-GAUGE.rpm)*0.35;
   GAUGE.gear=gr.gear; GAUGE.shift=gr.rpm>7200;
   const g=gaugeCtx; g.clearRect(0,0,700,300);
-  drawDial(g,175,150,138,GAUGE.speedKmh,260,String(Math.round(GAUGE.speedKmh)),'km/h',null,13);
+  if(SET.speedUnit==='mph') drawDial(g,175,150,138,GAUGE.speedKmh*0.621371,160,String(Math.round(GAUGE.speedKmh*0.621371)),'mph',null,8);
+  else drawDial(g,175,150,138,GAUGE.speedKmh,260,String(Math.round(GAUGE.speedKmh)),'km/h',null,13);
   drawDial(g,525,150,138,GAUGE.rpm/1000,8,String(Math.round(GAUGE.rpm/100)*100),'rpm x1000',7,8);
   // 中央檔位+換檔提示燈
   g.beginPath(); g.arc(350,150,52,0,7);
@@ -6136,11 +6406,17 @@ function drawGauges(vF,gr){
 }
 function updateHUD(vF){
   const kmh=Math.abs(vF*3.6);
-  el('speed').innerHTML=Math.round(kmh)+'<small> km/h</small>';
+  el('speed').innerHTML=SET.speedUnit==='mph'
+    ? Math.round(kmh*0.621371)+'<small> mph</small>'
+    : Math.round(kmh)+'<small> km/h</small>';
+  el('mapBox').classList.toggle('hidden',!SET.hudMap);
+  el('tireBox').style.display=SET.hudTire?'':'none';
+  el('raceInfo').classList.toggle('hidden',!SET.hudInfo);
+  el('progWrap').classList.toggle('hidden',!SET.hudInfo);
   const gr=gearRpm(vF*3.6,input.gas);
   el('gear').textContent=gr.gear;
   el('rpm').style.width=THREE.MathUtils.clamp((gr.rpm-1000)/7200*100,0,100)+'%';
-  el('pos').innerHTML=position()+'<small>/4</small>';
+  el('pos').innerHTML=position()+'<small>/'+(SET.aiCount+1)+'</small>';
   el('times').innerHTML='時間 '+fmt(raceTime)+'<br>最佳 '+fmt(bestTime);
   el('progFill').style.width=(P.s/TRACK_LEN*100)+'%';
   if(P.diag&&P.diag.tireTemp) for(let i=0;i<4;i++){
@@ -6150,14 +6426,14 @@ function updateHUD(vF){
     el('tb'+i).style.background=t<70?'#3a8dde':t<88?'#35d07f':t<118?'#f7b500':'#e10600';
     el('tb'+i).style.width=Math.max(8,w*100)+'%';
   }
-  drawMap();
+  if(SET.hudMap) drawMap();
   drawGauges(vF,gr);
   return gr;
 }
 // ---------- input ----------
 function bindBtn(id,key){
   const b=el(id), pointers=new Set();
-  const on=e=>{e.preventDefault(); pointers.add(e.pointerId); input[key]=true; b.classList.add('pressed');
+  const on=e=>{ if(window.__editingLayout) return; e.preventDefault(); pointers.add(e.pointerId); input[key]=true; b.classList.add('pressed');
     try{b.setPointerCapture(e.pointerId)}catch(_){} initAudio();};
   const off=e=>{pointers.delete(e.pointerId); if(!pointers.size){input[key]=false; b.classList.remove('pressed');}};
   b.addEventListener('pointerdown',on);
@@ -6176,7 +6452,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'&&(state==='race')) pauseGame();
 });
 addEventListener('keyup',e=>{ if(KEYMAP[e.code]) input[KEYMAP[e.code]]=false; });
-document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{ if(e.target.closest&&e.target.closest('.scrollable')) return; e.preventDefault(); },{passive:false});
 // iOS Safari 縮放防護:雙擊/捏合/多點不能放大版面(放大後連暫停都按不到)
 for(const ev of ['gesturestart','gesturechange','gestureend'])
   document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
@@ -6206,13 +6482,276 @@ function resetToRoad(){
   P.vx=0; P.vy=0; P.om=0; P.aLongF=0; P.aLatF=0; P.prevGrade=f.grade;
 }
 function cycleCam(){ camMode=(camMode+1)%3; if(P.diag) updateHUD(P.vx); }
-el('btnCam').addEventListener('pointerdown',e=>{e.preventDefault();cycleCam();});
-el('btnReset').addEventListener('pointerdown',e=>{e.preventDefault();resetToRoad();});
-el('btnPause').addEventListener('pointerdown',e=>{e.preventDefault();pauseGame();});
+el('btnCam').addEventListener('pointerdown',e=>{if(window.__editingLayout)return;e.preventDefault();cycleCam();});
+el('btnReset').addEventListener('pointerdown',e=>{if(window.__editingLayout)return;e.preventDefault();resetToRoad();});
+el('btnPause').addEventListener('pointerdown',e=>{if(window.__editingLayout)return;e.preventDefault();pauseGame();});
 function pauseGame(){
   if(state!=='race') return;
   state='paused'; el('pauseOv').classList.remove('hidden'); engineSound(1100,0,0);
 }
+
+// ---------- v4 畫面/時間/天氣/按鈕佈局/設定 UI ----------
+const TIME_PRESETS={
+  dawn:{sunDir:[-0.85,0.32,-0.25],sun:0xffb37a,sunI:2.2,hemiSky:0xa8c4e8,hemiGnd:0x4a5a3c,hemiI:0.85,
+    top:0x3a6ea8,horizon:0xf2c49b,fog:0xe8cdb2,exposure:1.05,glow:0.95,cloud:0xffe3cc},
+  noon:{sunDir:[-0.45,0.85,-0.3],sun:0xfff2dd,sunI:2.9,hemiSky:0xbfdcff,hemiGnd:0x51683f,hemiI:1.15,
+    top:0x2f6fb4,horizon:0xc7dbe8,fog:0xc7dbe8,exposure:1.12,glow:0.55,cloud:0xffffff},
+  dusk:{sunDir:[0.8,0.22,0.35],sun:0xff8a4a,sunI:2.0,hemiSky:0x8fa3cc,hemiGnd:0x3f4a34,hemiI:0.7,
+    top:0x2c4a7c,horizon:0xf59a5e,fog:0xe0aa82,exposure:1.02,glow:1.15,cloud:0xffc9a3}};
+let sunOffset=new THREE.Vector3(-90,150,-60);
+function applyTimeWeather(){
+  const p=TIME_PRESETS[SET.timeOfDay]||TIME_PRESETS.noon;
+  const over=SET.weather==='overcast';
+  const dir=new THREE.Vector3(...p.sunDir).normalize();
+  skyUniforms.sunDir.value.copy(dir);
+  skyUniforms.topColor.value.setHex(over?0x5a748c:p.top);
+  skyUniforms.horizonColor.value.setHex(over?0xaebfcc:p.horizon);
+  skyUniforms.sunColor.value.setHex(p.sun);
+  skyUniforms.sunGlow.value=over?0.12:p.glow;
+  sun.color.setHex(over?0xdfe8f0:p.sun);
+  sun.intensity=over?p.sunI*0.45:p.sunI;
+  sunOffset.copy(dir).multiplyScalar(190);
+  sun.position.copy(P.pos).add(sunOffset); sun.target.position.copy(P.pos);
+  hemi.color.setHex(over?0xaebfcc:p.hemiSky);
+  hemi.groundColor.setHex(p.hemiGnd);
+  hemi.intensity=over?p.hemiI*0.8:p.hemiI;
+  scene.fog.color.setHex(over?0xaebfcc:p.fog);
+  scene.fog.near=over?110:180;
+  scene.fog.far=SET.drawDist*(over?0.62:1);
+  renderer.toneMappingExposure=over?p.exposure*0.94:p.exposure;
+  if(cloudMesh){ cloudMesh.material.opacity=over?0.85:0.5;
+    cloudMesh.material.color.setHex(over?0xc3ced8:p.cloud); }
+}
+function applyReflections(){
+  scene.traverse(o=>{
+    const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+    for(const m of mats) if('envMapIntensity' in m){
+      if(m.userData.envBase===undefined) m.userData.envBase=m.envMapIntensity;
+      m.envMapIntensity=m.userData.envBase*SET.reflections;
+    }
+  });
+}
+function applyGraphics(){
+  const shadowChanged=renderer.shadowMap.enabled!==SET.shadows;
+  renderer.shadowMap.enabled=SET.shadows;
+  sun.castShadow=SET.shadows;
+  if(sun.shadow.mapSize.x!==SET.shadowRes){
+    sun.shadow.mapSize.set(SET.shadowRes,SET.shadowRes);
+    if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map=null; }
+  }
+  if(shadowChanged) scene.traverse(o=>{ const ms=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+    ms.forEach(m=>m.needsUpdate=true); });
+  treeMeshes.forEach(m=>{ if(m.userData.full===undefined) m.userData.full=m.count;
+    m.count=Math.max(1,Math.floor(m.userData.full*SET.vegetation)); });
+  if(cloudMesh){ const f={low:0.35,mid:0.6,high:1,ultra:1}[SET.quality]||1;
+    cloudMesh.count=Math.floor(cloudMesh.userData.full*f); }
+  el('vignette').style.display=SET.vignette?'':'none';
+  el('speedFx').style.display=SET.speedLines?'':'none';
+  el('fpsBox').classList.toggle('hidden',!SET.fpsCounter);
+  applyTimeWeather(); applyReflections(); applySize();
+}
+const QUALITY_PRESETS={
+  low:{shadows:false,shadowRes:512,reflections:0.4,vegetation:0.35},
+  mid:{shadows:true,shadowRes:1024,reflections:0.7,vegetation:0.6},
+  high:{shadows:true,shadowRes:2048,reflections:1,vegetation:1},
+  ultra:{shadows:true,shadowRes:2048,reflections:1.3,vegetation:1}};
+function applyQualityPreset(q){
+  SET.quality=q; Object.assign(SET,QUALITY_PRESETS[q]||QUALITY_PRESETS.high);
+  saveSettings(); applyGraphics();
+}
+// ----- 按鈕佈局 -----
+const BTN_BASE={btnLeft:[84,84],btnRight:[84,84],btnBrake:[92,104],btnGas:[92,128],
+  btnHand:[54,54],btnCam:[54,54],btnPause:[54,54],btnReset:[54,54]};
+function applyLayout(){
+  for(const id of Object.keys(BTN_BASE)){
+    const b=el(id), L=SET.layout[id]; if(!b||!L) continue;
+    const sc=L.s*SET.btnSize;
+    b.style.left=L.x+'%'; b.style.top=L.y+'%';
+    b.style.width=BTN_BASE[id][0]*sc+'px'; b.style.height=BTN_BASE[id][1]*sc+'px';
+    b.style.opacity=String(L.o*SET.btnOpacity);
+    b.style.fontSize=(id.startsWith('btn')&&(id==='btnLeft'||id==='btnRight')?32:19)*Math.min(sc,1.25)+'px';
+  }
+}
+let layoutSel='btnGas', layoutReturnToSettings=false;
+function openLayoutEditor(fromSettings){
+  layoutReturnToSettings=!!fromSettings;
+  window.__editingLayout=true;
+  document.body.classList.add('editingLayout');
+  el('settingsOv').classList.add('hidden');
+  el('pauseOv').classList.add('hidden');
+  showRaceUI(true);
+  el('layoutBar').classList.remove('hidden');
+  selectLayoutBtn(layoutSel);
+}
+function closeLayoutEditor(){
+  window.__editingLayout=false;
+  document.body.classList.remove('editingLayout');
+  el('layoutBar').classList.add('hidden');
+  saveSettings(); applyLayout();
+  if(layoutReturnToSettings){ el('settingsOv').classList.remove('hidden'); }
+  else if(state==='menu'){ showRaceUI(false); }
+  else if(state==='paused'){ el('pauseOv').classList.remove('hidden'); }
+}
+function selectLayoutBtn(id){
+  layoutSel=id;
+  for(const bid of Object.keys(BTN_BASE)) el(bid).classList.toggle('sel',bid===id);
+  el('layoutSize').value=Math.round(SET.layout[id].s*100);
+  el('layoutOpacity').value=Math.round(SET.layout[id].o*100);
+}
+for(const id of Object.keys(BTN_BASE)){
+  const b=el(id); let drag=null;
+  b.addEventListener('pointerdown',e=>{
+    if(!window.__editingLayout) return;
+    e.preventDefault(); selectLayoutBtn(id);
+    drag={id:e.pointerId};
+    try{b.setPointerCapture(e.pointerId)}catch(_){}
+  });
+  b.addEventListener('pointermove',e=>{
+    if(!drag||drag.id!==e.pointerId) return;
+    const vv=window.visualViewport, w=vv?vv.width:innerWidth, h=vv?vv.height:innerHeight;
+    SET.layout[id].x=THREE.MathUtils.clamp(e.clientX/w*100,3,97);
+    SET.layout[id].y=THREE.MathUtils.clamp(e.clientY/h*100,5,95);
+    applyLayout();
+  });
+  const end=e=>{ if(drag&&drag.id===e.pointerId){ drag=null; saveSettings(); } };
+  b.addEventListener('pointerup',end); b.addEventListener('pointercancel',end);
+}
+el('layoutSize').addEventListener('input',e=>{ SET.layout[layoutSel].s=e.target.value/100; applyLayout(); saveSettings(); });
+el('layoutOpacity').addEventListener('input',e=>{ SET.layout[layoutSel].o=e.target.value/100; applyLayout(); saveSettings(); });
+el('layoutDone').onclick=closeLayoutEditor;
+el('layoutReset').onclick=()=>{ SET.layout=JSON.parse(JSON.stringify(LAYOUT_DEFAULTS)); applyLayout(); selectLayoutBtn(layoutSel); saveSettings(); };
+document.querySelectorAll('#layoutBar [data-preset]').forEach(d=>{
+  d.onclick=()=>{
+    const p=d.dataset.preset;
+    SET.layout=JSON.parse(JSON.stringify(LAYOUT_DEFAULTS));
+    if(p==='big'){ for(const id of Object.keys(SET.layout)) SET.layout[id].s=1.3;
+      SET.layout.btnLeft.x=10; SET.layout.btnRight.x=24; SET.layout.btnBrake.x=76; SET.layout.btnGas.x=90; }
+    if(p==='leftGas'){ // 油門煞車換左手,轉向換右手
+      SET.layout.btnGas.x=8; SET.layout.btnBrake.x=21; SET.layout.btnHand.x=21; SET.layout.btnHand.y=50;
+      SET.layout.btnLeft.x=78.5; SET.layout.btnRight.x=91; }
+    applyLayout(); selectLayoutBtn(layoutSel); saveSettings();
+  };
+});
+// ----- 設定 UI -----
+function syncAssists(){
+  tcs=SET.tcs; abs=SET.abs; autoBrake=SET.autoBrake; muted=SET.mute;
+  el('tgTcs').classList.toggle('on',tcs);
+  el('tgAbs').classList.toggle('on',abs);
+  el('tgBrake').classList.toggle('on',autoBrake);
+}
+function applyAllSettings(){
+  syncAssists(); applyGraphics(); applyLayout(); applyVolumes();
+  AI.forEach(a=>a.mesh.visible=aiActive(a));
+  if(P.diag) updateHUD(P.vx);
+}
+const SET_TABS=[
+ ['graphics','畫面',[
+   {k:'quality',lab:'畫質預設',sub:'低畫質關抗鋸齒(重開生效)',type:'seg',
+    opts:[['low','低'],['mid','中'],['high','高'],['ultra','極致']],
+    on:v=>{ applyQualityPreset(v); renderSettings(); }},
+   {k:'shadows',lab:'陰影',type:'toggle',on:()=>applyGraphics()},
+   {k:'shadowRes',lab:'陰影品質',type:'seg',opts:[[512,'低'],[1024,'中'],[2048,'高']],on:()=>applyGraphics()},
+   {k:'reflections',lab:'車漆反射強度',type:'slider',min:0,max:1.5,step:0.05,fmt:v=>Math.round(v*100)+'%',on:()=>applyReflections()},
+   {k:'vegetation',lab:'植被密度',sub:'樹/松樹/草叢數量',type:'slider',min:0.2,max:1,step:0.05,fmt:v=>Math.round(v*100)+'%',on:()=>applyGraphics()},
+   {k:'drawDist',lab:'視距 / 霧距離',type:'slider',min:700,max:2400,step:100,fmt:v=>v+'m',on:()=>applyTimeWeather()},
+   {k:'pixelRatio',lab:'解析度倍率',sub:'自動=依畫質預設',type:'seg',
+    opts:[[0,'自動'],[1,'1x'],[1.5,'1.5x'],[2,'2x'],[2.5,'2.5x']],on:()=>applySize()},
+   {k:'fpsCap',lab:'FPS 上限',type:'seg',opts:[[30,'30'],[60,'60'],[120,'120'],[0,'不限']]},
+   {k:'fpsCounter',lab:'FPS 顯示',type:'toggle',on:()=>applyGraphics()},
+   {k:'timeOfDay',lab:'時間',type:'seg',opts:[['dawn','清晨'],['noon','正午'],['dusk','黃昏']],on:()=>applyTimeWeather()},
+   {k:'weather',lab:'天氣外觀',sub:'只改畫面,不改物理(雨天物理下版)',type:'seg',
+    opts:[['clear','晴'],['overcast','陰']],on:()=>applyTimeWeather()},
+   {k:'vignette',lab:'暗角',type:'toggle',on:()=>applyGraphics()},
+   {k:'speedLines',lab:'速度線',sub:'高速時畫面邊緣',type:'toggle',on:()=>applyGraphics()},
+ ]],
+ ['controls','操作',[
+   {k:'steerSens',lab:'轉向靈敏度',sub:'輸入整形,不改物理',type:'slider',min:0.5,max:1.5,step:0.05,fmt:v=>Math.round(v*100)+'%'},
+   {lab:'按鈕佈局',sub:'拖曳移動每個按鈕',type:'action',btn:'編輯佈局',on:()=>openLayoutEditor(true)},
+   {k:'btnSize',lab:'按鈕大小(全部)',type:'slider',min:0.7,max:1.4,step:0.05,fmt:v=>Math.round(v*100)+'%',on:()=>applyLayout()},
+   {k:'btnOpacity',lab:'按鈕透明度(全部)',type:'slider',min:0.3,max:1,step:0.05,fmt:v=>Math.round(v*100)+'%',on:()=>applyLayout()},
+   {k:'vibration',lab:'碰撞震動',sub:'手機支援才有效',type:'toggle'},
+   {k:'fov',lab:'鏡頭 FOV',type:'slider',min:52,max:80,step:1,fmt:v=>v+'°'},
+   {k:'chaseDist',lab:'追尾鏡頭距離',type:'slider',min:6,max:12,step:0.2,fmt:v=>v.toFixed(1)+'m'},
+   {k:'shake',lab:'碰撞鏡頭震動',type:'toggle'},
+   {k:'shakeAmt',lab:'震動幅度',type:'slider',min:0.2,max:2,step:0.1,fmt:v=>Math.round(v*100)+'%'},
+ ]],
+ ['audio','聲音',[
+   {k:'mute',lab:'靜音',type:'toggle',on:()=>{muted=SET.mute;applyVolumes();}},
+   {k:'volMaster',lab:'主音量',type:'slider',min:0,max:1,step:0.05,fmt:v=>Math.round(v*100)+'%',on:()=>applyVolumes()},
+   {k:'volEngine',lab:'引擎聲',type:'slider',min:0,max:1.5,step:0.05,fmt:v=>Math.round(v*100)+'%'},
+   {k:'volTire',lab:'胎叫聲',type:'slider',min:0,max:1.5,step:0.05,fmt:v=>Math.round(v*100)+'%',on:()=>applyVolumes()},
+   {k:'volCrash',lab:'碰撞/刮擦聲',type:'slider',min:0,max:1.5,step:0.05,fmt:v=>Math.round(v*100)+'%',on:()=>applyVolumes()},
+ ]],
+ ['assist','輔助/AI',[
+   {k:'tcs',lab:'TCS 循跡',type:'toggle',on:()=>syncAssists()},
+   {k:'abs',lab:'ABS 防鎖死',sub:'含 EBD + ESC',type:'toggle',on:()=>syncAssists()},
+   {k:'autoBrake',lab:'自動煞車',type:'toggle',on:()=>syncAssists()},
+   {k:'aiDiff',lab:'AI 難度',type:'seg',opts:[['easy','簡單'],['normal','普通'],['hard','困難']]},
+   {k:'aiCount',lab:'AI 數量',sub:'下一場生效(即時顯示/名次)',type:'seg',
+    opts:[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],
+    on:()=>{ AI.forEach(a=>a.mesh.visible=aiActive(a)); if(P.diag) updateHUD(P.vx); }},
+ ]],
+ ['hud','HUD',[
+   {k:'hudMap',lab:'小地圖',type:'toggle',on:()=>{if(P.diag)updateHUD(P.vx);}},
+   {k:'hudTire',lab:'胎溫/胎耗指示',type:'toggle',on:()=>{if(P.diag)updateHUD(P.vx);}},
+   {k:'hudGauges',lab:'座艙儀表',type:'toggle',on:()=>{if(P.diag)updateHUD(P.vx);}},
+   {k:'hudInfo',lab:'名次/時間/進度',type:'toggle',on:()=>{if(P.diag)updateHUD(P.vx);}},
+   {k:'speedUnit',lab:'速度單位',type:'seg',opts:[['kmh','km/h'],['mph','mph']],on:()=>{if(P.diag)updateHUD(P.vx);}},
+ ]],
+];
+let setTab='graphics';
+function renderSettings(){
+  const tabs=el('settingsTabs'); tabs.innerHTML='';
+  for(const [id,name] of SET_TABS){
+    const d=document.createElement('div');
+    d.className='stab'+(id===setTab?' on':''); d.textContent=name;
+    d.onclick=()=>{ setTab=id; renderSettings(); };
+    tabs.appendChild(d);
+  }
+  const body=el('settingsBody'); body.innerHTML='';
+  const rows=SET_TABS.find(t=>t[0]===setTab)[2];
+  for(const r of rows){
+    const row=document.createElement('div'); row.className='setRow';
+    const lab=document.createElement('div'); lab.className='lab';
+    lab.innerHTML=r.lab+(r.sub?'<small>'+r.sub+'</small>':'');
+    row.appendChild(lab);
+    const ctl=document.createElement('div'); ctl.className='ctl2';
+    if(r.type==='seg'){
+      for(const [v,name] of r.opts){
+        const b=document.createElement('div');
+        b.className='seg'+(SET[r.k]===v?' on':''); b.textContent=name;
+        b.onclick=()=>{ SET[r.k]=v; saveSettings(); if(r.on)r.on(v); renderSettings(); };
+        ctl.appendChild(b);
+      }
+    }else if(r.type==='toggle'){
+      const b=document.createElement('div');
+      b.className='seg'+(SET[r.k]?' on':''); b.textContent=SET[r.k]?'開':'關';
+      b.onclick=()=>{ SET[r.k]=!SET[r.k]; saveSettings(); if(r.on)r.on(SET[r.k]); renderSettings(); };
+      ctl.appendChild(b);
+    }else if(r.type==='slider'){
+      const inp=document.createElement('input');
+      inp.type='range'; inp.min=r.min; inp.max=r.max; inp.step=r.step; inp.value=SET[r.k];
+      const val=document.createElement('div'); val.className='setVal';
+      val.textContent=r.fmt?r.fmt(SET[r.k]):SET[r.k];
+      inp.addEventListener('input',()=>{ SET[r.k]=parseFloat(inp.value);
+        val.textContent=r.fmt?r.fmt(SET[r.k]):SET[r.k];
+        saveSettings(); if(r.on)r.on(SET[r.k]); });
+      ctl.appendChild(inp); ctl.appendChild(val);
+    }else if(r.type==='action'){
+      const b=document.createElement('button'); b.className='setBtn'; b.textContent=r.btn;
+      b.onclick=()=>r.on(); ctl.appendChild(b);
+    }
+    row.appendChild(ctl); body.appendChild(row);
+  }
+}
+function openSettings(){ renderSettings(); el('settingsOv').classList.remove('hidden'); }
+el('settingsClose').onclick=()=>{ el('settingsOv').classList.add('hidden');
+  if(state==='menu') showRaceUI(false);
+  if(state==='paused') el('pauseOv').classList.remove('hidden'); };
+el('settingsResetAll').onclick=()=>{
+  SET=sanitizeSettings(null); saveSettings(); applyAllSettings(); renderSettings();
+};
+
 // ---------- menu wiring ----------
 const swWrap=el('swatches');
 PAINTS.forEach((c,i)=>{
@@ -6224,24 +6763,17 @@ PAINTS.forEach((c,i)=>{
   swWrap.appendChild(d);
 });
 function wireToggle(id,fn){ const t=el(id); t.onclick=()=>{t.classList.toggle('on'); fn(t.classList.contains('on'));}; }
-wireToggle('tgTcs',v=>tcs=v);
-wireToggle('tgBrake',v=>autoBrake=v);
-wireToggle('tgAbs',v=>abs=v);
+wireToggle('tgTcs',v=>{SET.tcs=v;tcs=v;saveSettings();});
+wireToggle('tgBrake',v=>{SET.autoBrake=v;autoBrake=v;saveSettings();});
+wireToggle('tgAbs',v=>{SET.abs=v;abs=v;saveSettings();});
 for(const [id,key] of [['tgTireSport','sport'],['tgTireSemi','semi'],['tgTireSoft','soft']]){
   el(id).onclick=()=>{ tireCompound=key; P.tires=null;
     for(const oid of ['tgTireSport','tgTireSemi','tgTireSoft'])
       el(oid).classList.toggle('on',oid===id); };
 }
-el('tgQuality').onclick=()=>{
-  qualityHigh=!qualityHigh;
-  el('tgQuality').textContent='畫質：'+(qualityHigh?'高':'中');
-  el('tgQuality').classList.toggle('on',qualityHigh);
-  sun.shadow.mapSize.set(qualityHigh?2048:1024,qualityHigh?2048:1024);
-  if(sun.shadow.map){sun.shadow.map.dispose(); sun.shadow.map=null;}
-  treeMeshes.forEach(m=>{ if(!m.userData.full) m.userData.full=m.count;
-    m.count=qualityHigh?m.userData.full:Math.floor(m.userData.full*0.45); });
-  applySize();
-};
+el('btnSettings').onclick=openSettings;
+el('pauseSettingsBtn').onclick=openSettings;
+syncAssists(); applyGraphics(); applyLayout();
 function showRaceUI(show){
   for(const id of ['hud','steerCtl','pedalCtl','smallBtns','btnReset'])
     el(id).classList.toggle('hidden',!show);
@@ -6365,7 +6897,7 @@ function updateCamera(dt,t){
     camera.position.lerp(camPos,Math.min(1,dt*3));
     camLook.copy(c).add(new THREE.Vector3(0,0.7,0));
     camera.lookAt(camLook);
-    if(camera.fov!==55){camera.fov=55;camera.updateProjectionMatrix();}
+    const mfov=SET.fov-7; if(Math.abs(camera.fov-mfov)>0.1){camera.fov=mfov;camera.updateProjectionMatrix();}
     return;
   }
   const speed=Math.abs(P.vel.length());
@@ -6373,7 +6905,7 @@ function updateCamera(dt,t){
     let dyaw=P.yaw-camYaw; dyaw=Math.atan2(Math.sin(dyaw),Math.cos(dyaw));
     camYaw+=dyaw*(1-Math.exp(-dt*3.2));
     const cf=new THREE.Vector3(Math.sin(camYaw),0,Math.cos(camYaw));
-    const dist=8.4+speed*0.04, h=4.15+speed*0.012;
+    const dist=SET.chaseDist+speed*0.04, h=4.15+speed*0.012;
     camPos.copy(P.pos).addScaledVector(cf,-dist); camPos.y=P.pos.y+h;
     camera.position.lerp(camPos,1-Math.exp(-dt*4.4));
     // keep camera above hillside terrain near the route
@@ -6400,15 +6932,16 @@ function updateCamera(dt,t){
     camLook.copy(P.pos).addScaledVector(f,30); camLook.y=P.pos.y+0.85;
   }
   if(shake>0.01){
-    camera.position.x+=(Math.random()-.5)*shake*0.35;
-    camera.position.y+=(Math.random()-.5)*shake*0.3;
+    if(SET.shake){ const sa=shake*SET.shakeAmt;
+      camera.position.x+=(Math.random()-.5)*sa*0.35;
+      camera.position.y+=(Math.random()-.5)*sa*0.3; }
     shake*=Math.exp(-dt*7);
   }
   camera.lookAt(camLook);
-  const targetFov=camMode===0?62+THREE.MathUtils.clamp(speed/58,0,1)*6:66; // 速度FOV幅度減小,避免像畫面被放大
+  const targetFov=camMode===0?SET.fov+THREE.MathUtils.clamp(speed/58,0,1)*6:SET.fov+4; // 速度FOV幅度減小,避免像畫面被放大
   if(Math.abs(camera.fov-targetFov)>0.1){camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}
   // sun shadow follows player
-  sun.position.copy(P.pos).add(new THREE.Vector3(-90,150,-60));
+  sun.position.copy(P.pos).add(sunOffset);
   sun.target.position.copy(P.pos);
 }
 // ---------- main loop ----------
@@ -6418,6 +6951,8 @@ const params=new URLSearchParams(location.search);
 const AUTODRIVE=params.has('drive');
 if(params.has('auto')){ startRace(); countT=0.6; }
 if(params.has('cockpit')) camMode=2;
+if(params.has('settings')) openSettings();
+if(params.has('layout')) openLayoutEditor(false);
 function autodriveInput(){
   const look=sampleAt(Math.min(TRACK_LEN,P.s+24+P.vel.length()*0.55));
   const want=Math.atan2(look.pos.x-P.pos.x,look.pos.z-P.pos.z);
@@ -6527,10 +7062,16 @@ if(params.has('sim')){
   camPos.copy(camera.position);
   updateCamera(0.5,0);
 }
-let last=performance.now(), acc=0, hudT=0;
+let last=performance.now(), acc=0, hudT=0, fpsEma=60, fpsUiT=0;
 function frame(now){
   requestAnimationFrame(frame);
+  if(SET.fpsCap>0&&now-last<1000/SET.fpsCap-1) return; // FPS 上限
   let dt=Math.min(0.05,(now-last)/1000); last=now;
+  if(dt>0) fpsEma+=(1/Math.max(dt,0.001)-fpsEma)*0.05;
+  if(SET.fpsCounter&&now-fpsUiT>250){ fpsUiT=now; el('fpsBox').textContent=Math.round(fpsEma)+' FPS'; }
+  el('speedFx').style.opacity=(SET.speedLines&&(state==='race'))
+    ? String(THREE.MathUtils.clamp((Math.abs(P.vx)-26)/34,0,1)*0.55) : '0';
+  updateCarLights();
   if(state==='countdown'){
     countT-=dt;
     const n=Math.ceil(countT);
