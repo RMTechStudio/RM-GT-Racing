@@ -6375,7 +6375,7 @@ const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion();
 function prepCarMaterials(root,isHero,isPlayer=false){
   let paintMat=null;
   root.traverse(o=>{
-    if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; }
+    if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; o.frustumCulled=false; } // quantized GLB bounds 半徑近乎 0,座艙內 merged 車身/內裝會被 frustum culling 整塊剔除
     const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
     for(const m of mats){ if(isPlayer)m.side=THREE.DoubleSide; // 內裝面朝外,座艙內看背面須雙面否則儀表台/A柱/門板消失
       if(m.name==='RM_Paint'||m.name.startsWith('RM_Livery')){ if(m.name==='RM_Paint') paintMat=m;
@@ -8103,6 +8103,7 @@ function updateCamera(dt,t){
 // ---------- main loop ----------
 resetRace();
 applySize();
+window.__rmgtDebug=()=>{const frustum=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));const meshes=[];playerCar.traverse(o=>{if(o.isMesh){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const bs=o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld);meshes.push({name:o.name,visible:o.visible,parentVisible:o.parent?o.parent.visible:null,material:Array.isArray(o.material)?o.material.map(m=>({name:m.name,side:m.side,transparent:m.transparent,opacity:m.opacity,clipping:!!m.clippingPlanes})): {name:o.material.name,side:o.material.side,transparent:o.material.transparent,opacity:o.material.opacity,clipping:!!o.material.clippingPlanes},frustumCulled:o.frustumCulled,boundingSphere:{center:bs.center.toArray(),radius:bs.radius},intersectsFrustum:frustum.intersectsSphere(bs),worldPos:o.getWorldPosition(new THREE.Vector3()).toArray()});}});return{selCar,camMode,state,heroLoaded,camera:{pos:camera.position.toArray(),near:camera.near,far:camera.far,fov:camera.fov},car:{pos:playerCar.position.toArray(),rot:[playerCar.rotation.x,playerCar.rotation.y,playerCar.rotation.z]},P:{pos:P.pos.toArray(),yaw:P.yaw},eye:CAR_DEFS[selCar].eye,rendererInfo:renderer.info.render,meshes};};
 const params=new URLSearchParams(location.search);
 const AUTODRIVE=params.has('drive');
 if(params.has('ai')){ SET.aiCount=Math.max(0,Math.min(5,parseInt(params.get('ai'))||0)); AI.forEach(a=>a.mesh.visible=aiActive(a)); }
