@@ -6334,7 +6334,7 @@ const CAR_DEFS={
     phys:{m:1265,L:2.507,a:1.42,b:1.087,h:0.48,track:1.64,Iz:2400,CdA:0.68,ClA:1.9,
           powerScale:1.08,gearTops:[0,62,98,136,178,224,278],brakeBiasAdj:-0.03,steerScale:0.97,yawDampAdd:0.30}},
   c296:{name:'RM 296',layout:'中置 V6 twin-turbo',powerKw:441,specs:'中置 3.0L V6 twin-turbo,600hp。下壓力大,彎速快。',
-    liveries:['orig','plain'],eye:[-0.46,0.327,1.06],clipFar:0.58,hood:[1.35,0.95],
+    liveries:['orig','plain'],eye:[-0.20,0.327,0.98],clipFar:0.58,hood:[1.35,0.95], // 296 眼位在頭盔中心;只拆頭盔進 CockpitBlockers 座艙藏,屋頂保留
     url:()=>'assets/car-296'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1250,L:2.66,a:1.49,b:1.17,h:0.46,track:1.68,Iz:2300,CdA:0.66,ClA:2.0,
           powerScale:1.15,gearTops:[0,64,102,142,186,234,290],brakeBiasAdj:-0.02,steerScale:0.98,yawDampAdd:0.15}},
@@ -6363,6 +6363,8 @@ const _carParam=new URLSearchParams(location.search);
 let selCar=_carParam.get('car')||localStorage.getItem('rmgt_car')||'gt3r';
 if(!CAR_DEFS[selCar]) selCar='gt3r';
 let selLivery=_carParam.get('livery')||localStorage.getItem('rmgt_livery')||'orig';
+const _eyeParam=_carParam.get('eye'); if(_eyeParam){ const _e=_eyeParam.split(',').map(Number); if(_e.length===3&&_e.every(Number.isFinite)) CAR_DEFS[selCar].eye=_e; }
+const _hideParam=(_carParam.get('hide')||'').split(',').filter(Boolean);
 if(!CAR_DEFS[selCar].liveries.includes(selLivery)) selLivery='orig';
 const playerCar=buildCar(PAINTS[paintIdx]); scene.add(playerCar);
 const aiCars=AI_COLORS.map(c=>{const m=buildCar(c); scene.add(m); return m;});
@@ -6494,7 +6496,7 @@ function extractRig(root,isPlayer){
     if(steering&&steering.getObjectById&&steering.getObjectById(o.id)) return;
     const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
     const mn=mats.map(m=>m.name).join(' ');
-    if(/Seat|Glass/.test(mn)||mn==='mat_221'||/Seat|Glass|Headrest/.test(o.name)) // 只藏座椅/頭枕/玻璃,儀表台/方向盤/A柱/門板全保留
+    if(/Seat|Glass/.test(mn)||mn==='mat_221'||/Seat|Glass|Headrest/.test(o.name)||_hideParam.some(h=>mn.split(' ').includes(h)||o.name===h)) // 只藏座椅/頭枕/玻璃,儀表台/方向盤/A柱/門板全保留
       cockpitHide.push(o);
   });
   if(steering) steering.traverse(o=>{ if(o.isMesh){ o.material=Array.isArray(o.material)?o.material.map(m=>{const c=m.clone();c.name=m.name+'_Wheel';return c;}):(()=>{const c=o.material.clone();c.name=o.material.name+'_Wheel';return c;})(); } });
@@ -6596,7 +6598,7 @@ function loadPlayerCar(){
   if(!new URLSearchParams(location.search).has('auto')){
     startBtnEl.disabled=true; startBtnEl.textContent='載入中…';
   }
-  return loadGLB(url,35000).then(model=>{
+  return loadGLB(url,parseInt(_carParam.get('loadtimeout'))||35000).then(model=>{
     if(token!==carLoadToken) return; // 使用者已切換別台
     const paintMat=prepCarMaterials(model,true,true);
     const wheels=selCar==='hero'?heroWheels(model):gt3rWheels(model);
@@ -7448,7 +7450,7 @@ function resetToRoad(){
 }
 function syncBlockers(){ const rig=playerCar.userData.rig;
   const cockpit=state!=='menu'&&camMode===3;
-  if(rig&&rig.blockers) rig.blockers.visible=!cockpit;
+  if(rig&&rig.blockers) rig.blockers.visible=!cockpit||_carParam.has('showblockers');
   if(rig&&rig.cockpitHide) for(const o of rig.cockpitHide) o.visible=!cockpit;
   
   const near=cockpit?0.03:0.1;
