@@ -5402,17 +5402,10 @@ const asphaltTex = canvasTex(512,512,(g,w,h)=>{
     g.fillRect(rnd()*w, rnd()*h, 1.6, 1.6); }
   for(let i=0;i<900;i++){ const v=90+rnd()*70|0; g.fillStyle='rgba('+v+','+(v+4)+','+(v+8)+',.8)';
     g.fillRect(rnd()*w, rnd()*h, 2.2, 2.2); }
-  for(let i=0;i<150;i++){ const v=28+rnd()*30|0; g.fillStyle='rgba('+v+','+v+','+(v+4)+',.35)';
-    g.beginPath(); g.ellipse(rnd()*w,rnd()*h,14+rnd()*46,8+rnd()*26,rnd()*3,0,7); g.fill(); }
-  for(let i=0;i<7;i++){ g.fillStyle='rgba(24,27,32,.5)';
-    g.fillRect(rnd()*w,rnd()*h,60+rnd()*130,40+rnd()*90); }
-  g.strokeStyle='rgba(16,18,22,.75)'; g.lineWidth=1.6;
-  for(let i=0;i<26;i++){ let x=rnd()*w,y=rnd()*h; g.beginPath(); g.moveTo(x,y);
-    for(let k=0;k<6;k++){ x+=(rnd()-.5)*70; y+=(rnd()-.3)*60; g.lineTo(x,y); } g.stroke(); }
-  for(const x of [128,384]){ const gr=g.createLinearGradient(x-52,0,x+52,0);
-    gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(.5,'rgba(0,0,0,.32)');
-    gr.addColorStop(1,'rgba(0,0,0,0)');
-    g.fillStyle=gr; g.fillRect(x-52,0,104,h); }
+  // 無縫平鋪:所有斑塊以 3x3 wrap 繪製,無矩形補丁/裂縫/輪跡帶(避免棋盤格重複)
+  for(let i=0;i<220;i++){ const v=30+rnd()*26|0,x=rnd()*w,y=rnd()*h,rx=10+rnd()*34,ry=6+rnd()*20,rot=rnd()*3;
+    g.fillStyle='rgba('+v+','+v+','+(v+4)+',.20)';
+    for(const ox of [-w,0,w])for(const oy of [-h,0,h]){g.beginPath();g.ellipse(x+ox,y+oy,rx,ry,rot,0,7);g.fill();} }
 });
 asphaltTex.anisotropy=8;
 const asphaltBump = canvasTex(256,256,(g,w,h)=>{
@@ -5422,9 +5415,9 @@ const asphaltBump = canvasTex(256,256,(g,w,h)=>{
 });
 const asphaltNormal=canvasTex(256,256,(g,w,h)=>{const img=g.createImageData(w,h);const H=new Float32Array(w*h);let seed=987654;const rr=()=>((seed=(seed*16807)%2147483647)/2147483647);for(let i=0;i<w*h;i++)H[i]=rr();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=H[y*w+(x+1)%w]-H[y*w+(x+w-1)%w],dy=H[((y+1)%h)*w+x]-H[((y+h-1)%h)*w+x];const i=(y*w+x)*4;img.data[i]=128-dx*90;img.data[i+1]=128-dy*90;img.data[i+2]=235;img.data[i+3]=255;}g.putImageData(img,0,0);});
 asphaltNormal.colorSpace=THREE.NoColorSpace;
-const asphaltRough=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d8d8d8';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=150+rnd()*100|0;g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rnd()*w,rnd()*h,2,2);}for(const x of [64,192]){const gr=g.createLinearGradient(x-34,0,x+34,0);gr.addColorStop(0,'rgba(70,70,70,0)');gr.addColorStop(.5,'rgba(70,70,70,.55)');gr.addColorStop(1,'rgba(70,70,70,0)');g.fillStyle=gr;g.fillRect(x-34,0,68,h);}});
+const asphaltRough=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d8d8d8';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=150+rnd()*100|0;g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rnd()*w,rnd()*h,2,2);}for(let i=0;i<260;i++){const x=rnd()*w,y=rnd()*h,r=8+rnd()*26;g.fillStyle='rgba(90,90,90,.16)';for(const ox of[-w,0,w])for(const oy of[-h,0,h]){g.beginPath();g.ellipse(x+ox,y+oy,r,r*.6,0,0,7);g.fill();}}});
 asphaltRough.colorSpace=THREE.NoColorSpace;
-const asphaltAO=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<500;i++){g.fillStyle='rgba(0,0,0,'+(0.05+rnd()*0.16)+')';g.beginPath();g.ellipse(rnd()*w,rnd()*h,4+rnd()*22,3+rnd()*12,rnd()*3,0,7);g.fill();}});
+const asphaltAO=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<500;i++){g.fillStyle='rgba(0,0,0,'+(0.05+rnd()*0.16)+')';const x=rnd()*w,y=rnd()*h,rx=4+rnd()*18,ry=3+rnd()*10,rot=rnd()*3;for(const ox of[-w,0,w])for(const oy of[-h,0,h]){g.beginPath();g.ellipse(x+ox,y+oy,rx,ry,rot,0,7);g.fill();}}});
 asphaltAO.colorSpace=THREE.NoColorSpace;
 const lineWearTex = canvasTex(128,256,(g,w,h)=>{
   g.fillStyle='#ffffff'; g.fillRect(0,0,w,h);
@@ -5512,10 +5505,10 @@ function sampleAt(s){ // by distance, returns interpolated frame(Monza 閉環 wr
 function hillsideSign(s){ return Math.tanh(Math.sin(s*0.0011+1.7)*2.2); } // +1: right side is uphill
 function terrainY(s, lat){ // lat signed meters from centerline
   if(IS_MONZA){ const a=Math.abs(lat);
-    return -0.18-Math.min(0.5,Math.max(0,a-6)*0.012)+Math.sin(s*0.01+lat*0.4)*0.05; }
+    return -0.18-Math.min(0.5,Math.max(0,a-6)*0.012)+Math.sin(s/TRACK_LEN*Math.PI*2*9+lat*0.4)*0.05; }
   if(IS_SPA){ const a=Math.abs(lat); // Ardennes 山坡:緩衝區外緩降+丘陵起伏
     const t=Math.min(1,Math.max(0,(a-7)/80));
-    return -0.18-t*4+Math.sin(s*0.004+lat*0.012)*t*5+Math.sin(s*0.011+lat*0.3)*0.25; }
+    return -0.18-t*3.2+Math.sin(s/TRACK_LEN*Math.PI*2*4+lat*0.012)*t*2.6+Math.sin(s/TRACK_LEN*Math.PI*2*12+lat*0.3)*0.18; }
   const a=Math.abs(lat), side=Math.sign(lat)||1;
   const up = side*hillsideSign(s); // +1 uphill side, -1 downhill
   let y;
@@ -5529,7 +5522,7 @@ function terrainY(s, lat){ // lat signed meters from centerline
   return y;
 }
 
-const TERRAIN_OFFS=IS_SPA?[7.4,11,17,27,44,72,120]:IS_MONZA?[6.2,9,14,22,34,55,90]:[4.6,6.5,9,13,19,28,42,64,95,140,210,330];
+const TERRAIN_OFFS=IS_SPA?[7.4,10,14,20,28,40,56,76]:IS_MONZA?[6.2,9,13,19,28,42,62]:[4.6,6.5,9,13,19,28,42,64,95,120,150];
 function terrainMeshY(s,lat){
   const a=Math.abs(lat);
   if(a<=TERRAIN_OFFS[0]) return terrainY(s,Math.sign(lat||1)*TERRAIN_OFFS[0]);
@@ -5541,8 +5534,28 @@ function terrainMeshY(s,lat){
   }
   return terrainY(s,lat);
 }
+// 防地形天花板:任一地形點不得高過「附近任一路段」路面太多(髮夾/上下層路段的地形會壓到另一段路上)
+// 以空間格找最近中心線,離路 22m 內壓到路面下,之後才以 0.22 坡度允許升高
+const _terrGrid=new Map(),_terrCell=40;
+for(let i=0;i<NS;i+=6){ const sm=samples[i],k=Math.floor(sm.pos.x/_terrCell)+','+Math.floor(sm.pos.z/_terrCell);
+  if(!_terrGrid.has(k))_terrGrid.set(k,[]); _terrGrid.get(k).push(sm); }
+function capTerrainY(x,z,y){
+  const cx=Math.floor(x/_terrCell),cz=Math.floor(z/_terrCell); let best=1e9,bestY=y;
+  for(let gx=cx-4;gx<=cx+4;gx++)for(let gz=cz-4;gz<=cz+4;gz++){
+    const cell=_terrGrid.get(gx+','+gz); if(!cell)continue;
+    for(const sm of cell){ const dx=x-sm.pos.x,dz=z-sm.pos.z,d2=dx*dx+dz*dz;
+      if(d2<best){best=d2;bestY=sm.pos.y;} } }
+  if(best>=170*170) return y;
+  const d=Math.sqrt(best);
+  return Math.min(y,bestY-0.28+Math.max(0,d-22)*0.22);
+}
+const _terrainMeshYRaw=terrainMeshY;
+terrainMeshY=function(s,lat){ const f=sampleAt(s);
+  const x=f.pos.x+f.right.x*lat,z=f.pos.z+f.right.z*lat;
+  return capTerrainY(x,z,f.pos.y+_terrainMeshYRaw(s,lat))-f.pos.y; };
 // ---------- road + shoulders + lines ----------
-function ribbon(latA,latB,yOff,mat,uvScale=1,step=1){
+const uvScaleFor=base=>IS_CIRCUIT?Math.max(1,Math.round(TRACK_LEN*base))/TRACK_LEN:base; // 閉環接縫 UV 整數圈,無跳紋
+function ribbon(latA,latB,yOff,mat,uvScale=1,step=1){ uvScale=uvScaleFor(uvScale);
   const pos=[],uv=[],idx=[];
   let n=0;
   for(let i=0;i<=NS;i+=step){
@@ -5563,16 +5576,17 @@ function ribbon(latA,latB,yOff,mat,uvScale=1,step=1){
 }
 const whiteMat=new THREE.MeshStandardMaterial({map:lineWearTex,color:0xf4f6f4,roughness:.6});
 const yellowMat=new THREE.MeshStandardMaterial({map:lineWearTex,color:0xf7b500,roughness:.6});
-function ribbonSeg(s0,s1,latA,latB,yOff,mat,uvScale=1){ // 沿 s 區段的帶狀面(Monza kerb/砂石/起跑線)
+function ribbonSeg(s0,s1,latA,latB,yOff,mat,uvScale=1,uvOffU=0,uvOffV=0){ // 沿 s 區段的帶狀面(Monza kerb/砂石/起跑線)
+  const uvSU=uvScaleFor(Array.isArray(uvScale)?uvScale[0]:uvScale),uvSV=uvScaleFor(Array.isArray(uvScale)?uvScale[1]:uvScale);
   const pos=[],uv=[],idx=[]; let n=0;
-  for(let s=s0;s<=s1;s+=4){
+  for(let s=s0;;s+=4){ if(s>s1)s=s1;
     const f=sampleAt(s);
     for(const lat of [latA,latB]){
       pos.push(f.pos.x+f.right.x*lat,f.pos.y+yOff,f.pos.z+f.right.z*lat);
-      uv.push(lat*uvScale,s*uvScale);
+      uv.push(lat*uvSU+uvOffU,s*uvSV+uvOffV);
     }
     if(n>0){const a=(n-1)*2; idx.push(a,a+1,a+2,a+1,a+3,a+2);}
-    n++;
+    n++; if(s>=s1)break;
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -5582,7 +5596,7 @@ function ribbonSeg(s0,s1,latA,latB,yOff,mat,uvScale=1){ // 沿 s 區段的帶狀
 }
 if(IS_CIRCUIT){
   ribbon(-14.5,14.5,-0.09,new THREE.MeshStandardMaterial({map:groundTex,color:IS_SPA?0x5d8a4c:0x7fae62,roughness:1}),0.10,2); // 草地緩衝區
-  ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.65,.65),roughnessMap:asphaltRough,aoMap:asphaltAO,aoMapIntensity:.75,roughness:1,metalness:0,envMapIntensity:.38}),0.132,1);
+  ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.65,.65),roughnessMap:asphaltRough,aoMap:asphaltAO,aoMapIntensity:.75,roughness:1,metalness:0,envMapIntensity:.38}),0.22,1);
   ribbon(-HALF+0.10,-HALF+0.32,0.02,whiteMat,1,2);   // 白邊線,無中央黃線
   ribbon(HALF-0.32,HALF-0.10,0.02,whiteMat,1,2);
   const kerbTex=canvasTex(128,256,(g,w,h)=>{ g.fillStyle='#d90429'; g.fillRect(0,0,w,h/2);
@@ -5605,10 +5619,10 @@ if(IS_CIRCUIT){
     ribbonSeg(a,b,sd*(HALF+1.15),sd*(HALF+7.4),-0.03,gravelMat,0.16); // 砂石緩衝區
   if(IS_SPA){ const runMat=new THREE.MeshStandardMaterial({map:asphaltTex,color:0xa8adb2,roughness:.95});
     for(const [a,b] of SPA_RUNOFF) for(const side of [-1,1])
-      ribbonSeg(a,b,side*(HALF+1.15),side*(HALF+6.6),-0.02,runMat,0.13); }
+      ribbonSeg(a,b,side*(HALF+1.15),side*(HALF+6.6),-0.02,runMat,0.22); }
   const checkerTex=canvasTex(256,64,(g,w,h)=>{ for(let y=0;y<4;y++)for(let x=0;x<16;x++){
     g.fillStyle=(x+y)%2?'#111':'#fff'; g.fillRect(x*w/16,y*h/4,w/16,h/4);} },false);
-  ribbonSeg(LINE_S-1.6,LINE_S+1.6,-HALF,HALF,0.03,new THREE.MeshStandardMaterial({map:checkerTex,roughness:.6}),0.09); // 起終點格紋線
+  ribbonSeg(LINE_S-1.6,LINE_S+1.6,-HALF,HALF,0.03,new THREE.MeshStandardMaterial({map:checkerTex,roughness:.6}),[1/ROAD_W,1/3.2],0.5,-(LINE_S-1.6)/3.2); // 起終點格紋線
   for(let i=0;i<6;i++){ // 起跑格位框
     const gs=START_S-14-i*8, gl=i%2?2.6:-2.6;
     ribbonSeg(gs-2.2,gs+2.2,gl-1.1,gl-0.92,0.025,whiteMat,1);
@@ -5616,7 +5630,7 @@ if(IS_CIRCUIT){
   }
 }else{
   ribbon(-5.4,5.4,-0.06,new THREE.MeshStandardMaterial({map:groundTex,color:0x9a8f7a,roughness:1}),0.14,2);
-  ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.65,.65),roughnessMap:asphaltRough,aoMap:asphaltAO,aoMapIntensity:.75,roughness:1,metalness:0,envMapIntensity:.38}),0.132,1);
+  ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.65,.65),roughnessMap:asphaltRough,aoMap:asphaltAO,aoMapIntensity:.75,roughness:1,metalness:0,envMapIntensity:.38}),0.22,1);
   ribbon(-HALF+0.12,-HALF+0.30,0.02,whiteMat,1,2);
   ribbon(HALF-0.30,HALF-0.12,0.02,whiteMat,1,2);
   ribbon(-0.24,-0.07,0.02,yellowMat,1,2);   // double yellow center (台9線山區段)
@@ -5628,21 +5642,23 @@ if(IS_CIRCUIT){
   const offs=TERRAIN_OFFS;
   const pos=[],uv=[],col=[],idx=[];
   const cA=new THREE.Color(0xa8c493), cB=new THREE.Color(0xd6e6b8), cC=new THREE.Color(0xc9bd96), tmp=new THREE.Color();
-  let rows=0;
-  for(let i=0;i<=NS;i+=3){
+  let rows=0; const terrUv=uvScaleFor(0.05);
+  for(let i=0;;i+=3){ if(i>NS)i=NS;
     const sm=samples[i];
     const lats=[...offs.slice().reverse().map(o=>-o),...offs];
     for(const lat of lats){
-      const y=Math.abs(lat)>=330?sm.pos.y-105:sm.pos.y+terrainY(sm.dist,lat);
-      pos.push(sm.pos.x+sm.right.x*lat, y, sm.pos.z+sm.right.z*lat);
-      uv.push(lat*0.05, sm.dist*0.05);
-      const n=0.5+0.5*Math.sin(sm.dist*0.021+lat*0.33)*Math.sin(lat*0.71-sm.dist*0.008);
+      const x=sm.pos.x+sm.right.x*lat,z=sm.pos.z+sm.right.z*lat;
+      const y=capTerrainY(x,z,sm.pos.y+terrainY(sm.dist,lat));
+      pos.push(x, y, z);
+      uv.push(lat*terrUv, sm.dist*terrUv);
+      const ph=IS_CIRCUIT?sm.dist/TRACK_LEN*Math.PI*2:sm.dist*0.021;
+      const n=0.5+0.5*Math.sin((IS_CIRCUIT?ph*12:ph)+lat*0.33)*Math.sin(lat*0.71-(IS_CIRCUIT?ph*5:sm.dist*0.008));
       tmp.copy(cA).lerp(cB,n); if(Math.abs(lat)>40) tmp.lerp(cC,0.35);
       col.push(tmp.r,tmp.g,tmp.b);
     }
     if(rows>0){ const W=lats.length, a=(rows-1)*W;
       for(let j=0;j<W-1;j++) idx.push(a+j,a+j+W,a+j+1, a+j+1,a+j+W,a+j+W+1); }
-    rows++;
+    rows++; if(i>=NS)break;
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
@@ -6308,37 +6324,37 @@ let tcs=SET.tcs, autoBrake=SET.autoBrake, abs=SET.abs, tireCompound='semi';
 // ---------- v8 車庫:五台車,性能參數真的進物理(佈局/配重/下壓力分車) ----------
 const CAR_DEFS={
   hero:{name:'RM 概念車',layout:'中置概念車',powerKw:350,specs:'中置概念車。車身扎實精準,轉向俐落。',
-    liveries:[],eye:[0.12,0.35,0.99],clipFar:0.62,hood:[1.30,0.98],
+    liveries:[],eye:[0.42,0.00,0.94],clipFar:0.62,hood:[1.30,0.98],
     url:()=>'assets/hero-player.glb',scale:[0.855,0.95,0.95],
     phys:{m:1350,L:2.84,a:1.335,b:1.505,h:0.52,track:1.58,Iz:2600,CdA:0.62,ClA:1.4,
           powerScale:1.0,gearTops:[0,58,92,128,168,212,262],brakeBiasAdj:0,steerScale:1.0,yawDampAdd:0}},
   gt3r:{name:'RM GT3 R',layout:'後置 flat-6',powerKw:416,specs:'後置 4.2L NA flat-6。車尾活潑,煞車強悍。',
-    liveries:['orig','blue','green','plain'],eye:[-0.28,0.30,1.04],clipFar:0.78,hood:[1.45,0.98],
+    liveries:['orig','blue','green','plain'],eye:[-0.21,0.30,1.00],clipFar:0.78,hood:[1.45,0.98],
     url:()=>'assets/car-gt3r'+(selLivery==='orig'?'':'-'+selLivery)+'.glb',scale:[1,1,1],
     phys:{m:1265,L:2.507,a:1.42,b:1.087,h:0.48,track:1.64,Iz:2400,CdA:0.68,ClA:1.9,
           powerScale:1.08,gearTops:[0,62,98,136,178,224,278],brakeBiasAdj:-0.03,steerScale:0.97,yawDampAdd:0.30}},
   c296:{name:'RM 296',layout:'中置 V6 twin-turbo',powerKw:441,specs:'中置 3.0L V6 twin-turbo,600hp。下壓力大,彎速快。',
-    liveries:['orig','plain'],eye:[-0.18,0.32,1.12],clipFar:0.58,hood:[1.35,0.95],
+    liveries:['orig','plain'],eye:[-0.46,0.327,1.06],clipFar:0.58,hood:[1.35,0.95],
     url:()=>'assets/car-296'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1250,L:2.66,a:1.49,b:1.17,h:0.46,track:1.68,Iz:2300,CdA:0.66,ClA:2.0,
           powerScale:1.15,gearTops:[0,64,102,142,186,234,290],brakeBiasAdj:-0.02,steerScale:0.98,yawDampAdd:0.15}},
   m4:{name:'RM M4',layout:'前置 I6 twin-turbo',powerKw:434,specs:'前置 3.0L I6 twin-turbo,590hp。車頭扎實,長軸距穩定。',
-    liveries:['orig','plain'],eye:[-0.42,0.31,1.13],clipFar:0.68,hood:[1.55,1.00],
+    liveries:['orig','plain'],eye:[-0.42,0.31,1.10],clipFar:0.68,hood:[1.55,1.00],
     url:()=>'assets/car-m4'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1300,L:2.89,a:1.36,b:1.53,h:0.50,track:1.72,Iz:2700,CdA:0.70,ClA:1.85,
           powerScale:1.13,gearTops:[0,60,96,134,176,222,282],brakeBiasAdj:0,steerScale:1.0,yawDampAdd:0}},
   corvette:{name:'RM Corvette',layout:'前置 V8 街車',powerKw:339,specs:'前置 6.2L V8 街車,455hp。扭力大,下壓力少,高速要小心。',
-    liveries:['orig','plain'],eye:[-0.03,-0.38,1.11],clipFar:0.68,hood:[1.45,0.95],
+    liveries:['orig','plain'],eye:[-0.10,-0.38,1.02],clipFar:0.68,hood:[1.45,0.95],
     url:()=>'assets/car-corvette'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1496,L:2.82,a:1.41,b:1.41,h:0.48,track:1.60,Iz:2900,CdA:0.58,ClA:0.35,
           powerScale:0.87,gearTops:[0,58,94,130,170,214,262],brakeBiasAdj:0.02,steerScale:0.95,yawDampAdd:-0.05}},
   supra:{name:'RM Supra',layout:'前置 I6 turbo',powerKw:289,specs:'前置 3.0L I6 turbo,387hp。短軸距後驅,轉向靈活。',
-    liveries:['orig','plain'],eye:[-0.45,0.37,1.11],clipFar:0.74,hood:[1.25,0.92],
+    liveries:['orig','plain'],eye:[-0.45,0.37,1.08],clipFar:0.74,hood:[1.25,0.92],
     url:()=>'assets/car-supra'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1541,L:2.47,a:1.24,b:1.23,h:0.46,track:1.59,Iz:2100,CdA:0.58,ClA:0.45,
           powerScale:0.80,gearTops:[0,56,90,126,164,206,250],brakeBiasAdj:0.01,steerScale:1.02,yawDampAdd:-0.05}},
   gtr:{name:'RM GT-R',layout:'前置 V6 twin-turbo AWD',powerKw:441,specs:'前置 3.8L V6 twin-turbo 四驅寬體 GT。抓地強,出彎穩。',
-    liveries:['orig','plain'],eye:[-0.02,0.36,1.10],clipFar:0.68,hood:[1.45,0.95],
+    liveries:['orig','plain'],eye:[-0.20,0.36,1.06],clipFar:0.68,hood:[1.45,0.95],
     url:()=>'assets/car-gtr'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1400,L:2.71,a:1.42,b:1.29,h:0.47,track:1.66,Iz:2500,CdA:0.66,ClA:1.6,
           powerScale:1.12,gearTops:[0,62,98,136,176,222,285],brakeBiasAdj:-0.01,steerScale:0.98,yawDampAdd:0.10}},
@@ -6356,12 +6372,12 @@ let heroLoaded=false;
 const _axX=new THREE.Vector3(1,0,0),_axY=new THREE.Vector3(0,1,0),_axZ=new THREE.Vector3(0,0,1);
 const _steerAxis=new THREE.Vector3(0,0.45,-0.89).normalize();
 const _q1=new THREE.Quaternion(),_q2=new THREE.Quaternion();
-function prepCarMaterials(root,isHero){
+function prepCarMaterials(root,isHero,isPlayer=false){
   let paintMat=null;
   root.traverse(o=>{
     if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; }
     const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
-    for(const m of mats){
+    for(const m of mats){ if(isPlayer)m.side=THREE.DoubleSide; // 內裝面朝外,座艙內看背面須雙面否則儀表台/A柱/門板消失
       if(m.name==='RM_Paint'||m.name.startsWith('RM_Livery')){ if(m.name==='RM_Paint') paintMat=m;
         m.metalness=0.55; m.roughness=0.30;
         if('clearcoat' in m){ m.clearcoat=1; m.clearcoatRoughness=0.08; } m.envMapIntensity=1.35; }
@@ -6468,7 +6484,7 @@ function extractRig(root,isPlayer){
   const steering=root.getObjectByName('SteeringWheel')||null;
   const dash=root.getObjectByName('DashScreen')||null;
   if(isPlayer&&dash&&dash.isMesh){
-    dash.material=new THREE.MeshBasicMaterial({map:dashTex,toneMapped:false}); dash.scale.x*=1.55; dash.scale.y*=1.55; dash.position.z-=0.18; dash.position.y+=0.04;
+    dash.material=new THREE.MeshBasicMaterial({map:dashTex,toneMapped:false,side:THREE.DoubleSide}); // 原尺寸原位置,不放大不前移
   }
   const blockers=root.getObjectByName('CockpitBlockers')||null;
   // 座艙視角隱藏遮擋:座椅/頭枕/車頂/防滾籠/內裝板/玻璃(合併網格以材質名辨認),只在座艙藏
@@ -6478,7 +6494,7 @@ function extractRig(root,isPlayer){
     if(steering&&steering.getObjectById&&steering.getObjectById(o.id)) return;
     const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
     const mn=mats.map(m=>m.name).join(' ');
-    if(/Seat|Interior|Glass/.test(mn)||/Seat|Interior|BodyRoof/.test(o.name))
+    if(/Seat|Glass/.test(mn)||mn==='mat_221'||/Seat|Glass|Headrest/.test(o.name)) // 只藏座椅/頭枕/玻璃,儀表台/方向盤/A柱/門板全保留
       cockpitHide.push(o);
   });
   if(steering) steering.traverse(o=>{ if(o.isMesh){ o.material=Array.isArray(o.material)?o.material.map(m=>{const c=m.clone();c.name=m.name+'_Wheel';return c;}):(()=>{const c=o.material.clone();c.name=o.material.name+'_Wheel';return c;})(); } });
@@ -6582,7 +6598,7 @@ function loadPlayerCar(){
   }
   return loadGLB(url,35000).then(model=>{
     if(token!==carLoadToken) return; // 使用者已切換別台
-    const paintMat=prepCarMaterials(model,true);
+    const paintMat=prepCarMaterials(model,true,true);
     const wheels=selCar==='hero'?heroWheels(model):gt3rWheels(model);
     swapCarModel(playerCar,model,wheels,paintMat,def.scale,extractRig(model,true));
     playerCar.userData.cockpitFrame=null; // v8.3 original interior, no frame
@@ -7433,9 +7449,9 @@ function resetToRoad(){
 function syncBlockers(){ const rig=playerCar.userData.rig;
   const cockpit=state!=='menu'&&camMode===3;
   if(rig&&rig.blockers) rig.blockers.visible=!cockpit;
-  if(rig&&rig.cockpitHide) for(const o of rig.cockpitHide) o.visible=true;
+  if(rig&&rig.cockpitHide) for(const o of rig.cockpitHide) o.visible=!cockpit;
   
-  const near=cockpit?0.05:0.1;
+  const near=cockpit?0.03:0.1;
   if(Math.abs(camera.near-near)>0.001){ camera.near=near; camera.updateProjectionMatrix(); } }
 function cycleCam(){ camMode=(camMode+1)%4; syncBlockers(); if(P.diag) updateHUD(P.vx); }
 el('btnCam').addEventListener('pointerdown',e=>{if(window.__editingLayout)return;e.preventDefault();cycleCam();});
@@ -8069,7 +8085,7 @@ function updateCamera(dt,t){
       camera.position.copy(P.pos).addScaledVector(f,-0.25).addScaledVector(r,-0.38);
       camera.position.y=P.pos.y+1.16;
     }
-    camLook.copy(P.pos).addScaledVector(f,10); camLook.y=P.pos.y+(heroLoaded?CAR_DEFS[selCar].eye[2]-1.85:-0.2);
+    camLook.copy(P.pos).addScaledVector(f,10); camLook.y=P.pos.y+(heroLoaded?CAR_DEFS[selCar].eye[2]-0.55:0.6); // 視線微下俯,路中央淨空+方向盤入鏡
   }
   if(shake>0.01){
     if(SET.shake){ const sa=shake*SET.shakeAmt;
@@ -8078,7 +8094,7 @@ function updateCamera(dt,t){
     shake*=Math.exp(-dt*7);
   }
   camera.lookAt(camLook);
-  const targetFov=camMode<=1?SET.fov+THREE.MathUtils.clamp(speed/58,0,1)*6:(camMode===3?SET.fov+6:SET.fov+4); // 座艙FOV加寬讓方向盤入鏡
+  const targetFov=camMode<=1?SET.fov+THREE.MathUtils.clamp(speed/58,0,1)*6:(camMode===3?SET.fov:SET.fov+4);
   if(Math.abs(camera.fov-targetFov)>0.1){camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}
   // sun shadow follows player
   sun.position.copy(P.pos).add(sunOffset);
