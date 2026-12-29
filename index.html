@@ -300,6 +300,7 @@
     #pageHome #startBtn{flex:1.35;padding:15px 8px;white-space:nowrap}
     #pageHome .homeBest{bottom:calc(env(safe-area-inset-bottom) + 34px)}
   }
+#filmGrain{position:fixed;inset:-40px;pointer-events:none;z-index:8;opacity:.055;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");animation:grain .28s steps(3) infinite}@keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-14px,9px)}66%{transform:translate(11px,-13px)}100%{transform:translate(0,0)}}#dofEdge{position:fixed;inset:0;pointer-events:none;z-index:7;box-shadow:inset 0 0 90px 28px rgba(0,0,0,.28);backdrop-filter:blur(0px)}
 </style>
 </head>
 <body>
@@ -5419,6 +5420,12 @@ const asphaltBump = canvasTex(256,256,(g,w,h)=>{
   for(let i=0;i<16000;i++){ const v=70+rnd()*120|0; g.fillStyle='rgb('+v+','+v+','+v+')';
     g.fillRect(rnd()*w,rnd()*h,1.8,1.8); }
 });
+const asphaltNormal=canvasTex(256,256,(g,w,h)=>{const img=g.createImageData(w,h);const H=new Float32Array(w*h);let seed=987654;const rr=()=>((seed=(seed*16807)%2147483647)/2147483647);for(let i=0;i<w*h;i++)H[i]=rr();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=H[y*w+(x+1)%w]-H[y*w+(x+w-1)%w],dy=H[((y+1)%h)*w+x]-H[((y+h-1)%h)*w+x];const i=(y*w+x)*4;img.data[i]=128-dx*90;img.data[i+1]=128-dy*90;img.data[i+2]=235;img.data[i+3]=255;}g.putImageData(img,0,0);});
+asphaltNormal.colorSpace=THREE.NoColorSpace;
+const asphaltRough=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d8d8d8';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=150+rnd()*100|0;g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rnd()*w,rnd()*h,2,2);}for(const x of [64,192]){const gr=g.createLinearGradient(x-34,0,x+34,0);gr.addColorStop(0,'rgba(70,70,70,0)');gr.addColorStop(.5,'rgba(70,70,70,.55)');gr.addColorStop(1,'rgba(70,70,70,0)');g.fillStyle=gr;g.fillRect(x-34,0,68,h);}});
+asphaltRough.colorSpace=THREE.NoColorSpace;
+const asphaltAO=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<500;i++){g.fillStyle='rgba(0,0,0,'+(0.05+rnd()*0.16)+')';g.beginPath();g.ellipse(rnd()*w,rnd()*h,4+rnd()*22,3+rnd()*12,rnd()*3,0,7);g.fill();}});
+asphaltAO.colorSpace=THREE.NoColorSpace;
 const lineWearTex = canvasTex(128,256,(g,w,h)=>{
   g.fillStyle='#ffffff'; g.fillRect(0,0,w,h);
   for(let i=0;i<2600;i++){ g.fillStyle='rgba(62,67,74,'+(0.25+rnd()*0.6)+')';
@@ -5575,7 +5582,7 @@ function ribbonSeg(s0,s1,latA,latB,yOff,mat,uvScale=1){ // 沿 s 區段的帶狀
 }
 if(IS_CIRCUIT){
   ribbon(-14.5,14.5,-0.09,new THREE.MeshStandardMaterial({map:groundTex,color:IS_SPA?0x5d8a4c:0x7fae62,roughness:1}),0.10,2); // 草地緩衝區
-  ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,bumpMap:asphaltBump,bumpScale:0.6,roughness:.9,metalness:0}),0.132,1);
+  ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.65,.65),roughnessMap:asphaltRough,aoMap:asphaltAO,aoMapIntensity:.75,roughness:1,metalness:0,envMapIntensity:.38}),0.132,1);
   ribbon(-HALF+0.10,-HALF+0.32,0.02,whiteMat,1,2);   // 白邊線,無中央黃線
   ribbon(HALF-0.32,HALF-0.10,0.02,whiteMat,1,2);
   const kerbTex=canvasTex(128,256,(g,w,h)=>{ g.fillStyle='#d90429'; g.fillRect(0,0,w,h/2);
@@ -5609,7 +5616,7 @@ if(IS_CIRCUIT){
   }
 }else{
   ribbon(-5.4,5.4,-0.06,new THREE.MeshStandardMaterial({map:groundTex,color:0x9a8f7a,roughness:1}),0.14,2);
-  ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,bumpMap:asphaltBump,bumpScale:0.6,roughness:.9,metalness:0}),0.132,1);
+  ribbon(-HALF,HALF,0,new THREE.MeshStandardMaterial({map:asphaltTex,normalMap:asphaltNormal,normalScale:new THREE.Vector2(.65,.65),roughnessMap:asphaltRough,aoMap:asphaltAO,aoMapIntensity:.75,roughness:1,metalness:0,envMapIntensity:.38}),0.132,1);
   ribbon(-HALF+0.12,-HALF+0.30,0.02,whiteMat,1,2);
   ribbon(HALF-0.30,HALF-0.12,0.02,whiteMat,1,2);
   ribbon(-0.24,-0.07,0.02,yellowMat,1,2);   // double yellow center (台9線山區段)
@@ -6301,37 +6308,37 @@ let tcs=SET.tcs, autoBrake=SET.autoBrake, abs=SET.abs, tireCompound='semi';
 // ---------- v8 車庫:五台車,性能參數真的進物理(佈局/配重/下壓力分車) ----------
 const CAR_DEFS={
   hero:{name:'RM 概念車',layout:'中置概念車',powerKw:350,specs:'中置概念車。車身扎實精準,轉向俐落。',
-    liveries:[],eye:[0.34,0.00,0.92],clipFar:0.62,hood:[1.30,0.98],
+    liveries:[],eye:[0.12,0.35,0.99],clipFar:0.62,hood:[1.30,0.98],
     url:()=>'assets/hero-player.glb',scale:[0.855,0.95,0.95],
     phys:{m:1350,L:2.84,a:1.335,b:1.505,h:0.52,track:1.58,Iz:2600,CdA:0.62,ClA:1.4,
           powerScale:1.0,gearTops:[0,58,92,128,168,212,262],brakeBiasAdj:0,steerScale:1.0,yawDampAdd:0}},
   gt3r:{name:'RM GT3 R',layout:'後置 flat-6',powerKw:416,specs:'後置 4.2L NA flat-6。車尾活潑,煞車強悍。',
-    liveries:['orig','blue','green','plain'],eye:[-0.34,0.30,1.01],clipFar:0.78,hood:[1.45,0.98],
+    liveries:['orig','blue','green','plain'],eye:[-0.28,0.30,1.04],clipFar:0.78,hood:[1.45,0.98],
     url:()=>'assets/car-gt3r'+(selLivery==='orig'?'':'-'+selLivery)+'.glb',scale:[1,1,1],
     phys:{m:1265,L:2.507,a:1.42,b:1.087,h:0.48,track:1.64,Iz:2400,CdA:0.68,ClA:1.9,
           powerScale:1.08,gearTops:[0,62,98,136,178,224,278],brakeBiasAdj:-0.03,steerScale:0.97,yawDampAdd:0.30}},
   c296:{name:'RM 296',layout:'中置 V6 twin-turbo',powerKw:441,specs:'中置 3.0L V6 twin-turbo,600hp。下壓力大,彎速快。',
-    liveries:['orig','plain'],eye:[-0.24,0.32,0.96],clipFar:0.58,hood:[1.35,0.95],
+    liveries:['orig','plain'],eye:[-0.18,0.32,1.12],clipFar:0.58,hood:[1.35,0.95],
     url:()=>'assets/car-296'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1250,L:2.66,a:1.49,b:1.17,h:0.46,track:1.68,Iz:2300,CdA:0.66,ClA:2.0,
           powerScale:1.15,gearTops:[0,64,102,142,186,234,290],brakeBiasAdj:-0.02,steerScale:0.98,yawDampAdd:0.15}},
   m4:{name:'RM M4',layout:'前置 I6 twin-turbo',powerKw:434,specs:'前置 3.0L I6 twin-turbo,590hp。車頭扎實,長軸距穩定。',
-    liveries:['orig','plain'],eye:[-0.54,0.31,1.13],clipFar:0.68,hood:[1.55,1.00],
+    liveries:['orig','plain'],eye:[-0.42,0.31,1.13],clipFar:0.68,hood:[1.55,1.00],
     url:()=>'assets/car-m4'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1300,L:2.89,a:1.36,b:1.53,h:0.50,track:1.72,Iz:2700,CdA:0.70,ClA:1.85,
           powerScale:1.13,gearTops:[0,60,96,134,176,222,282],brakeBiasAdj:0,steerScale:1.0,yawDampAdd:0}},
   corvette:{name:'RM Corvette',layout:'前置 V8 街車',powerKw:339,specs:'前置 6.2L V8 街車,455hp。扭力大,下壓力少,高速要小心。',
-    liveries:['orig','plain'],eye:[-0.16,-0.38,1.12],clipFar:0.68,hood:[1.45,0.95],
+    liveries:['orig','plain'],eye:[-0.03,-0.38,1.11],clipFar:0.68,hood:[1.45,0.95],
     url:()=>'assets/car-corvette'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1496,L:2.82,a:1.41,b:1.41,h:0.48,track:1.60,Iz:2900,CdA:0.58,ClA:0.35,
           powerScale:0.87,gearTops:[0,58,94,130,170,214,262],brakeBiasAdj:0.02,steerScale:0.95,yawDampAdd:-0.05}},
   supra:{name:'RM Supra',layout:'前置 I6 turbo',powerKw:289,specs:'前置 3.0L I6 turbo,387hp。短軸距後驅,轉向靈活。',
-    liveries:['orig','plain'],eye:[-0.36,0.37,1.08],clipFar:0.74,hood:[1.25,0.92],
+    liveries:['orig','plain'],eye:[-0.45,0.37,1.11],clipFar:0.74,hood:[1.25,0.92],
     url:()=>'assets/car-supra'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1541,L:2.47,a:1.24,b:1.23,h:0.46,track:1.59,Iz:2100,CdA:0.58,ClA:0.45,
           powerScale:0.80,gearTops:[0,56,90,126,164,206,250],brakeBiasAdj:0.01,steerScale:1.02,yawDampAdd:-0.05}},
   gtr:{name:'RM GT-R',layout:'前置 V6 twin-turbo AWD',powerKw:441,specs:'前置 3.8L V6 twin-turbo 四驅寬體 GT。抓地強,出彎穩。',
-    liveries:['orig','plain'],eye:[-0.12,0.36,1.06],clipFar:0.68,hood:[1.45,0.95],
+    liveries:['orig','plain'],eye:[-0.02,0.36,1.10],clipFar:0.68,hood:[1.45,0.95],
     url:()=>'assets/car-gtr'+(selLivery==='plain'?'-plain':'')+'.glb',scale:[1,1,1],
     phys:{m:1400,L:2.71,a:1.42,b:1.29,h:0.47,track:1.66,Iz:2500,CdA:0.66,ClA:1.6,
           powerScale:1.12,gearTops:[0,62,98,136,176,222,285],brakeBiasAdj:-0.01,steerScale:0.98,yawDampAdd:0.10}},
@@ -6461,7 +6468,7 @@ function extractRig(root,isPlayer){
   const steering=root.getObjectByName('SteeringWheel')||null;
   const dash=root.getObjectByName('DashScreen')||null;
   if(isPlayer&&dash&&dash.isMesh){
-    dash.material=new THREE.MeshBasicMaterial({map:dashTex,toneMapped:false});
+    dash.material=new THREE.MeshBasicMaterial({map:dashTex,toneMapped:false}); dash.scale.x*=1.55; dash.scale.y*=1.55; dash.position.z-=0.18; dash.position.y+=0.04;
   }
   const blockers=root.getObjectByName('CockpitBlockers')||null;
   // 座艙視角隱藏遮擋:座椅/頭枕/車頂/防滾籠/內裝板/玻璃(合併網格以材質名辨認),只在座艙藏
@@ -6471,7 +6478,7 @@ function extractRig(root,isPlayer){
     if(steering&&steering.getObjectById&&steering.getObjectById(o.id)) return;
     const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
     const mn=mats.map(m=>m.name).join(' ');
-    if(/Seat|Interior|Glass/.test(mn)||/InteriorSeats|BodyRoof|InteriorCage|InteriorPillar|RearHatch|RearPanels/.test(o.name))
+    if(/Seat|Interior|Glass/.test(mn)||/Seat|Interior|BodyRoof/.test(o.name))
       cockpitHide.push(o);
   });
   if(steering) steering.traverse(o=>{ if(o.isMesh){ o.material=Array.isArray(o.material)?o.material.map(m=>{const c=m.clone();c.name=m.name+'_Wheel';return c;}):(()=>{const c=o.material.clone();c.name=o.material.name+'_Wheel';return c;})(); } });
@@ -6492,6 +6499,7 @@ const glowTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=
   gr.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=gr; g.fillRect(0,0,128,128);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t; })();
 function attachCarLights(group){
+  if(!group.userData.contactAO){const ao=new THREE.Mesh(new THREE.PlaneGeometry(2.35,4.9),new THREE.MeshBasicMaterial({map:glowTex,color:0x000000,transparent:true,opacity:.42,depthWrite:false}));ao.rotation.x=-Math.PI/2;ao.position.y=.025;ao.renderOrder=1;group.add(ao);group.userData.contactAO=ao;}
   const mk=(color,x,y,z,sc,op)=>{
     const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,
       opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -6520,6 +6528,32 @@ function updateCarLights(){
   for(const ai of AI){ const a=ai.mesh.userData.lights; if(!a) continue;
     a.tail.material.opacity=0.45*Math.min(1,duskBoost);
     a.head.forEach(h=>h.material.opacity=0.5*duskBoost>0.85?0.85:0.5*duskBoost); }
+}
+
+function buildCockpitFrame(def){
+  const g=new THREE.Group(); g.name='CockpitFrame'; g.visible=false;
+  const mat=new THREE.MeshStandardMaterial({color:0x11151b,roughness:0.82,metalness:0.08});
+  const mat2=new THREE.MeshStandardMaterial({color:0x1b212a,roughness:0.65,metalness:0.15});
+  const eye=def.eye, sx=eye[1], dz=eye[0]+1.02;
+  const box=(w,h,d,x,y,z,rx=0,ry=0,rz=0,m=mat)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+    o.position.set(x,y,z); o.rotation.set(rx,ry,rz); g.add(o); return o;};
+  // 儀表台:橫貫全寬的台面+駕駛前方錶罩,遮住車頭與前輪上緣
+  box(1.62,0.05,0.28,0,0.80,dz,-0.08,0,0,mat2);
+  box(1.62,0.22,0.06,0,0.72,dz+0.14,0.15,0,0,mat);
+  box(0.52,0.04,0.20,sx,0.90,dz-0.02,-0.14,0,0,mat);
+  box(0.05,0.14,0.22,sx-0.26,0.86,dz-0.04,0,0,0.10,mat);
+  box(0.05,0.14,0.22,sx+0.26,0.86,dz-0.04,0,0,-0.10,mat);
+  box(0.55,0.48,0.42,-0.62,0.58,dz,0,0,0,mat); box(0.55,0.48,0.42,0.62,0.58,dz,0,0,0,mat);
+  // A柱+車頂前橫樑+門板上緣,形成完整座艙框
+  for(const side of [-1,1]){
+    const pillar=box(0.05,0.72,0.07,side*0.82,1.14,dz+0.02,-0.58,0,side*0.08,mat);
+    box(0.07,0.12,0.95,side*0.84,0.76,eye[0]+0.22,0,0,0,mat2);
+  }
+  box(1.56,0.05,0.06,0,1.50,dz+0.12,-0.18,0,0,mat);
+  if(def===CAR_DEFS.hero){ const wheel=new THREE.Mesh(new THREE.TorusGeometry(0.17,0.025,10,28),mat);
+    wheel.position.set(sx,0.78,eye[0]+0.52); wheel.rotation.x=-0.35; g.add(wheel);
+    box(0.30,0.04,0.03,sx,0.78,eye[0]+0.52,-0.35,0,0,mat2); }
+  return g;
 }
 function swapCarModel(group,model,wheels,paintMat,scale,rig){
   while(group.children.length) group.remove(group.children[0]);
@@ -6551,6 +6585,7 @@ function loadPlayerCar(){
     const paintMat=prepCarMaterials(model,true);
     const wheels=selCar==='hero'?heroWheels(model):gt3rWheels(model);
     swapCarModel(playerCar,model,wheels,paintMat,def.scale,extractRig(model,true));
+    playerCar.userData.cockpitFrame=null; // v8.3 original interior, no frame
     if(typeof syncBlockers==='function') syncBlockers();
     if(paintMat&&(selCar==='hero'||selLivery==='plain')) paintMat.color.setHex(PAINTS[paintIdx]);
     heroLoaded=true;
@@ -7398,9 +7433,9 @@ function resetToRoad(){
 function syncBlockers(){ const rig=playerCar.userData.rig;
   const cockpit=state!=='menu'&&camMode===3;
   if(rig&&rig.blockers) rig.blockers.visible=!cockpit;
-  if(rig&&rig.cockpitHide) for(const o of rig.cockpitHide) o.visible=!cockpit;
-  if(rig&&rig.clipMats) for(const m of rig.clipMats){ m.clippingPlanes=cockpit?[/Livery|Paint|Interior|Seat|Glass|DarkTrim|mat_|Plastic|grey/.test(m.name)&&m.name!=='DashScreenMat'&&!m.name.endsWith('_Wheel')?cockpitClipFar:cockpitClip]:null; m.needsUpdate=true; }
-  const near=cockpit?0.14:0.1;
+  if(rig&&rig.cockpitHide) for(const o of rig.cockpitHide) o.visible=true;
+  
+  const near=cockpit?0.05:0.1;
   if(Math.abs(camera.near-near)>0.001){ camera.near=near; camera.updateProjectionMatrix(); } }
 function cycleCam(){ camMode=(camMode+1)%4; syncBlockers(); if(P.diag) updateHUD(P.vx); }
 el('btnCam').addEventListener('pointerdown',e=>{if(window.__editingLayout)return;e.preventDefault();cycleCam();});
@@ -7895,8 +7930,7 @@ const smokePos=new Float32Array(SMOKE_N*3), smokeVel=new Float32Array(SMOKE_N*3)
 for(let i=0;i<SMOKE_N;i++) smokePos[i*3+1]=-50;
 const smokeGeo=new THREE.BufferGeometry();
 smokeGeo.setAttribute('position',new THREE.BufferAttribute(smokePos,3));
-const smoke=new THREE.Points(smokeGeo,new THREE.PointsMaterial({color:0xd8dde2,size:0.85,
-  transparent:true,opacity:0.32,depthWrite:false,sizeAttenuation:true}));
+const smoke=new THREE.Points(smokeGeo,new THREE.PointsMaterial({map:glowTex,color:0xe8edf2,size:1.65,transparent:true,opacity:0.20,depthWrite:false,sizeAttenuation:true}));
 smoke.frustumCulled=false; scene.add(smoke);
 let smokeIdx=0, smokeAcc=0;
 function updateSmoke(dt,diag){
@@ -8035,11 +8069,7 @@ function updateCamera(dt,t){
       camera.position.copy(P.pos).addScaledVector(f,-0.25).addScaledVector(r,-0.38);
       camera.position.y=P.pos.y+1.16;
     }
-    camLook.copy(P.pos).addScaledVector(f,30); camLook.y=P.pos.y+0.60;
-    cockpitClip.normal.copy(f);
-    cockpitClip.constant=-(f.x*camera.position.x+f.z*camera.position.z)-0.30;
-    cockpitClipFar.normal.copy(f);
-    cockpitClipFar.constant=cockpitClip.constant-((CAR_DEFS[selCar].clipFar||0.58)-0.30);
+    camLook.copy(P.pos).addScaledVector(f,10); camLook.y=P.pos.y+(heroLoaded?CAR_DEFS[selCar].eye[2]-1.85:-0.2);
   }
   if(shake>0.01){
     if(SET.shake){ const sa=shake*SET.shakeAmt;
@@ -8048,7 +8078,7 @@ function updateCamera(dt,t){
     shake*=Math.exp(-dt*7);
   }
   camera.lookAt(camLook);
-  const targetFov=camMode<=1?SET.fov+THREE.MathUtils.clamp(speed/58,0,1)*6:(camMode===3?SET.fov+12:SET.fov+4); // 座艙FOV加寬讓方向盤入鏡
+  const targetFov=camMode<=1?SET.fov+THREE.MathUtils.clamp(speed/58,0,1)*6:(camMode===3?SET.fov+6:SET.fov+4); // 座艙FOV加寬讓方向盤入鏡
   if(Math.abs(camera.fov-targetFov)>0.1){camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix();}
   // sun shadow follows player
   sun.position.copy(P.pos).add(sunOffset);
@@ -8331,5 +8361,5 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script>
-</body>
+<div id='dofEdge'></div><div id='filmGrain'></div></body>
 </html>
